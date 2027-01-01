@@ -22,9 +22,14 @@ td[colspan]{white-space:normal;color:#65758a;background:#fafcfd}
 <div class="scroll"><table><thead><tr><th>人员</th><th>首次拍到</th><th>首次进门</th><th>离开 → 返回</th><th>当日动态</th></tr></thead><tbody id="report"></tbody></table></div>
 <div class="row"><small id="note">点击姓名展开全部进出。未见返回仅表示缺少进门记录，断流或遮挡都可能漏拍。</small></div>
 </article>
+<article id="reviewBox" style="margin-top:18px" hidden>
+<div class="row"><h2>过线待复核</h2><span class="badge" id="reviewCount"></span>
+<small>仅保留最近 200 条。确认归属后按原时间补记。</small></div>
+<div class="list" id="reviewList"></div></article>
 <section><article><div class="row"><h2>入口画面</h2><small class="push" id="status"></small></div>
 <div class="screen"><canvas id="scene" width="1000" height="560"></canvas><img id="video" hidden alt="实时画面"><div class="line" id="line"><span id="arrow"></span></div></div>
 <div class="row" id="seen"></div>
+<p class="muted sub">请按人体框底边中心校准门线。转身后可短时延续身份，重叠或未确认的过线请查看待复核。</p>
 <div class="tools"><label>进门方向 <select id="dir"><option value="down">↓ 向下</option><option value="up">↑ 向上</option><option value="right">→ 向右</option><option value="left">← 向左</option></select></label><label>门线 <input type="range" min="10" max="90" value="55" id="pos"><output id="pct"></output></label><label>相似度门槛 <input type="number" min=".35" max=".85" step=".01" value=".52" id="score" style="width:76px"></label><button id="apply">应用</button></div></article>
 <aside><div class="row"><h2 id="heading">进出记录</h2><span class="badge" id="count"></span><button class="push danger" id="clear">清空全部</button></div><p class="muted sub">北京时间 · 最近 200 条 · 数值为余弦相似度</p><div class="list" id="events"></div></aside></section>
 <article style="margin-bottom:18px"><div class="row"><h2>待标注</h2><small id="pendingCount"></small></div><div id="pending" style="display:flex;flex-wrap:wrap;max-height:350px;overflow:auto"></div></article>
@@ -204,6 +209,7 @@ limitInput.onchange=()=>{
 setInterval(()=>{if(!sim)refreshDay()},4000)
 
 function mode(){
+ $('reviewBox').hidden=true
  refreshDay()
  renderPending([])
  $('mode').textContent=sim?'模拟演示':'本机服务';$('heading').textContent=sim?'模拟进出记录':'进出记录'
@@ -223,7 +229,7 @@ $('demo').onclick=()=>{
 }
 $('pos').oninput=$('dir').onchange=()=>{line();if(sim)draw()}
 $('apply').onclick=async()=>{if(sim)return toast('模拟门线已更新');toast(await post('settings',{direction:$('dir').value,line:+$('pos').value,threshold:+$('score').value}))}
-$('clear').onclick=async()=>{if(confirm('清空所有日期的进出和首次出现记录？')){if(!sim)await post('clear');events=[];list();refreshDay()}}
+$('clear').onclick=async()=>{if(confirm('清空所有日期的进出、首次出现和待复核截图？')){if(!sim)await post('clear');events=[];list();refreshDay()}}
 function openForm(cam){
  $('form').reset();$('url').hidden=!cam;$('photo').hidden=$('name').hidden=cam
  $('url').required=cam;$('photo').required=$('name').required=!cam
@@ -250,14 +256,53 @@ $('form').onsubmit=async e=>{
  $('modal').close()
  }catch(err){$('error').textContent=err.message}finally{$('save').disabled=false}
 }
+let reviewKey=''
+function renderReviews(rows,names){
+ $('reviewBox').hidden=sim||!rows.length
+ const key=JSON.stringify([rows,names])
+ if(key===reviewKey)return
+ reviewKey=key
+ $('reviewCount').textContent=rows.length+' 条'
+ const list=$('reviewList')
+ const selected=new Map([...list.querySelectorAll('select')].map(e=>[e.dataset.id,e.value]))
+ list.replaceChildren()
+ for(const [id,date,kind] of rows){
+   const row=element('div','','row')
+   const image=element('img','')
+   image.src='/review/'+id
+   image.alt='过线时的人体抓拍'
+   image.loading='lazy'
+   image.style.cssText='max-width:145px;max-height:160px;border-radius:10px'
+   const select=element('select','')
+   select.setAttribute('aria-label','为 '+date+' 的记录选择人员')
+   select.dataset.id=String(id)
+   select.append(new Option('选择人员',''))
+   for(const name of names)select.append(new Option(name,name))
+   select.value=selected.get(String(id))||''
+   const save=element('button','确认补记','primary')
+   const skip=element('button','忽略','danger')
+   async function resolve(name){
+     save.disabled=skip.disabled=true
+     try{
+       toast(await post('review',{id,name}))
+       row.remove()
+       refreshDay()
+     }finally{save.disabled=skip.disabled=false}
+   }
+   save.onclick=()=>select.value?resolve(select.value):toast('请先选择已建档人员')
+   skip.onclick=()=>{if(confirm('忽略这条过线并移除截图？'))resolve(null)}
+   row.append(image,element('b',kind==='in'?'进入':'离开'),element('span',date),select,save,skip)
+   list.append(row)
+ }
+}
 let previous=''
 async function poll(){
  if(!sim)try{
  let s=await (await fetch('/state')).json()
  if(sim)return
  if(!init){$('pos').value=s.line;$('dir').value=s.direction;$('score').value=s.threshold;line();init=true;previous=''}
- renderPending(s.pending);active=s.active;$('connect').textContent=active?'断开摄像头':'连接摄像头';$('demo').disabled=active
- $('status').textContent=s.status;$('seen').textContent=s.seen.map((x,i)=>(i+1)+' · '+x).join('　')||'当前未检测到人脸'
+ renderReviews(s.reviews,s.people);renderPending(s.pending);active=s.active;$('connect').textContent=active?'断开摄像头':'连接摄像头';$('demo').disabled=active
+ $('status').textContent=s.status;$('seen').textContent=s.seen.map((x,i)=>(i+1)+' · '+x).join('　')||'当前未跟踪到人体'
  let key=JSON.stringify([s.events,s.people]);if(key!==previous){events=s.events;people=s.people;list();previous=key}
  $('scene').hidden=s.live;$('video').hidden=!s.live
  if(s.live&&!frameBusy){frameBusy=true;$('video').onload=$('video').onerror=()=>frameBusy=false;$('video').src='/frame?'+Date.now()}

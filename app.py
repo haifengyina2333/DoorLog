@@ -5,7 +5,8 @@ import threading, sqlite3, time, urllib.request, webbrowser
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from urllib.parse import urlsplit
-from crossing import Crossing
+from tracking import BodyDetector, Passage, associate
+import review
 import candidates
 import attendance
 from flask import Flask, request, abort, send_file, Response
@@ -21,9 +22,10 @@ db = sqlite3.connect(data/'door.db', check_same_thread=False)
 db.executescript('''CREATE TABLE IF NOT EXISTS faces(name TEXT PRIMARY KEY, vec BLOB);
 CREATE TABLE IF NOT EXISTS events(name TEXT, stamp TEXT, score REAL);''')
 candidates.setup(db)
+review.setup(db)
 state = dict(status='待连接', live=False, active=False, direction='down', line=55, threshold=0.52, seen=[])
 state.update(dict(db.execute('SELECT key,value FROM preferences')))
-gate = Crossing()
+passage = Passage()
 seen_today = set()
 picture = None
 generation = 0
@@ -92,7 +94,8 @@ def home():
 @app.get('/state')
 def status():
     with lock:
-        return dict(state, pending=db.execute('SELECT id,first_seen,samples FROM pending WHERE samples>=3 ORDER BY id DESC').fetchall(),
+        return dict(state, reviews=db.execute('SELECT id,stamp,kind FROM reviews ORDER BY id DESC').fetchall(),
+                    pending=db.execute('SELECT id,first_seen,samples FROM pending WHERE samples>=3 ORDER BY id DESC').fetchall(),
                     people=[r[0] for r in db.execute('SELECT name FROM faces ORDER BY name')],
                     events=db.execute('SELECT * FROM events ORDER BY stamp DESC,rowid DESC LIMIT 200').fetchall())
 
@@ -142,7 +145,7 @@ def enroll():
 def remove():
     with lock, db:
         db.execute('DELETE FROM faces WHERE name=?',(request.json['name'],))
-        gate.tracks.clear()
+        passage.reset()
     return '已删除人脸档案，历史记录保留'
 
 @app.post('/clear')
@@ -151,8 +154,8 @@ def clear():
         db.execute('DELETE FROM events')
         db.execute('DELETE FROM arrivals')
         db.execute('DELETE FROM sightings')
-        gate.tracks.clear()
-        gate.last.clear()
+        passage.reset()
+        db.execute('DELETE FROM reviews')
         seen_today.clear()
     return '记录已清空'
 
@@ -165,7 +168,7 @@ def settings():
         changes = {key:p[key] for key in ('direction','line','threshold')}
         db.executemany('INSERT OR REPLACE INTO preferences VALUES(?,?)',changes.items())
         state.update(changes)
-        gate.tracks.clear()
+        passage.reset()
     return '已应用'
 
 @app.get('/portrait/<int:pid>')
@@ -188,10 +191,7 @@ def tag():
             candidates.label(db,pid,name)
         except ValueError as error:
             return str(error),409
-        if pid in gate.tracks:
-            gate.tracks[name] = gate.tracks.pop(pid)
-        if pid in gate.last:
-            gate.last[name] = gate.last.pop(pid)
+        passage.rename(pid,name)
     return '已建档，历史进入记录已关联'
 
 
@@ -199,6 +199,7 @@ def tag():
 def discard():
     with lock, db:
         candidates.discard(db,int(request.json['id']))
+        passage.rename(int(request.json['id']),None)
     return '已移除抓拍'
 
 
@@ -240,57 +241,125 @@ def capture(frame,box,vec,stamp,used):
                       (vec.tobytes(),photo,stamp,quality)).lastrowid
 
 
-def analyse(frame, faces, now, stamp):
+def analyse(frame, faces, bodies, now, stamp):
     global picture
     h,w = frame.shape[:2]
     known = [(n,np.frombuffer(v,np.float32)) for n,v in db.execute('SELECT * FROM faces')]
-    original = frame.copy()
+    matches, blocked = associate(bodies,[box for box,_ in faces])
+    observations = {}
+    labels = []
     used = set()
-    seen = []
-    for (x,y,bw,bh),vec in faces:
-        scores = sorted(((float(vec@ref),name) for name,ref in known),reverse=True)
-        score,name = scores[0] if scores else (0,'')
-        valid = (min(bw,bh)>=55 and score>=state['threshold'] and name not in used
-                 and (len(scores)<2 or score-scores[1][0]>=0.06))
-        identity = name if valid else None
-        if not valid and (not scores or score<state['threshold']):
+    for index,(box,vec) in enumerate(faces):
+        scores = [(float(vec@ref),name) for name,ref in known]
+        score = max(scores)[0] if scores else 0
+        identity = candidates.match(scores,state['threshold']) if min(box[2:])>=55 else None
+        if score < state['threshold']:
             with db:
-                identity = capture(original,(x,y,bw,bh),vec,stamp,used)
-        if identity is not None:
-            used.add(identity)
-            direction = state['direction']
-            pos = (x+bw/2)/w if direction in ('left','right') else (y+bh/2)/h
-            dist = (pos-state['line']/100)*(-1 if direction in ('left','up') else 1)
-            key = (identity,stamp[:10])
-            if key not in seen_today:
-                with db:
-                    db.execute('INSERT OR IGNORE INTO sightings VALUES(?,?,?)',(*key,stamp))
-                seen_today.add(key)
-            kind = gate.update(identity,dist,now)
-            if kind:
-                with db:
-                    if valid:
-                        db.execute('INSERT INTO events(name,stamp,score,kind) VALUES(?,?,?,?)',(name,stamp,round(score,3),kind))
-                    else:
-                        db.execute('INSERT INTO arrivals(id,stamp,kind) VALUES(?,?,?)',(identity,stamp,kind))
-        color = (155,230,60) if valid else (40,180,255)
-        cv.rectangle(frame,(x,y),(x+bw,y+bh),color,2)
+                identity = capture(frame,box,vec,stamp,used)
+        labels.append((identity,score))
+        if identity is None:
+            continue
+        used.add(identity)
+        key = (identity,stamp[:10])
+        if key not in seen_today:
+            with db:
+                db.execute('INSERT OR IGNORE INTO sightings VALUES(?,?,?)',(*key,stamp))
+            seen_today.add(key)
+    for tid,index in matches.items():
+        if labels[index][0] is None:
+            blocked.add(tid)
+        else:
+            observations[tid] = labels[index]
+    tracked = passage.step(bodies,observations,blocked,now,w,h,state['direction'],state['line'])
+    with db:
+        for tid,identity,score,kind in tracked:
+            if not kind:
+                continue
+            if isinstance(identity,str):
+                db.execute('INSERT INTO events(name,stamp,score,kind) VALUES(?,?,?,?)',
+                           (identity,stamp,round(score,3),kind))
+            elif identity is not None and db.execute(
+                    'SELECT 1 FROM pending WHERE id=? AND samples>=3',(identity,)).fetchone():
+                db.execute('INSERT INTO arrivals(id,stamp,kind) VALUES(?,?,?)',(identity,stamp,kind))
+            else:
+                x,y,r,b = bodies[tid]
+                crop = frame[y:b,x:r]
+                if crop.size:
+                    scale = min(1,360/max(crop.shape[:2]))
+                    crop = cv.resize(crop,None,fx=scale,fy=scale)
+                    review.queue(db,stamp,kind,cv.imencode('.jpg',crop)[1].tobytes())
+    seen = []
+    for tid,owner,score,_ in tracked:
+        x,y,r,b = bodies[tid]
+        color = (155,230,60) if isinstance(owner,str) else (40,180,255)
+        cv.rectangle(frame,(x,y),(r,b),color,2)
         cv.putText(frame,str(len(seen)+1),(x,max(18,y-5)),0,.65,color,2)
-        seen.append(name+' · '+format(score,'.2f') if valid else (f'待标注 #{identity}' if identity else '未确认'))
+        if isinstance(owner,str):
+            seen.append(f'{owner} · {score:.2f}' + (' · 轨迹延续' if tid not in observations else ''))
+        else:
+            seen.append(f'待标注 #{owner}' if owner else '身份未确认')
     picture = cv.imencode('.jpg',frame,[cv.IMWRITE_JPEG_QUALITY,80])[1].tobytes()
-    state.update(status='实时监看',live=True,seen=seen)
+    state.update(status='人体追踪中',live=True,seen=seen)
+
+
+@app.get('/review/<int:rid>')
+def review_image(rid):
+    with lock:
+        row = db.execute('SELECT photo FROM reviews WHERE id=?',(rid,)).fetchone()
+        if not row:
+            abort(404)
+        return Response(row[0],mimetype='image/jpeg')
+
+
+@app.post('/review')
+def resolve_review():
+    payload = request.json
+    if 'name' not in payload or not isinstance(payload.get('id'),int):
+        abort(400)
+    with lock:
+        try:
+            review.resolve(db,payload['id'],payload['name'])
+        except ValueError as error:
+            return str(error),409
+    return '已处理'
+
+
+def body_model():
+    import hashlib
+    filename = 'object_detection_yolox_2022nov.onnx'
+    path = data/filename
+    expected = 'c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063'
+    if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
+        for base in ('https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/object_detection_yolox/',
+                     'https://huggingface.co/opencv/object_detection_yolox/resolve/main/'):
+            try:
+                with urllib.request.urlopen(base+filename,timeout=45) as response:
+                    content = response.read()
+                if hashlib.sha256(content).hexdigest()==expected:
+                    temp = path.with_suffix('.part')
+                    temp.write_bytes(content)
+                    temp.replace(path)
+                    break
+            except OSError:
+                continue
+        else:
+            raise RuntimeError('人体模型下载或校验失败')
+    return BodyDetector(path)
+
 
 def stream(url,token):
     global picture
     try:
         with engine:
             load()
+            detector = body_model()
     except Exception:
         with lock:
             if token==generation:
                 state.update(status='模型加载失败，请检查网络后重试',active=False)
         return
     while token==generation:
+        detector.reset()
         cap = None
         reader = None
         stop = threading.Event()
@@ -318,12 +387,13 @@ def stream(url,token):
                 img = shrink(img)
                 with engine:
                     faces = detect(img)
+                    bodies = detector.update(img)
                 with lock:
                     if token!=generation: break
-                    analyse(img,faces,now,stamp)
+                    analyse(img,faces,bodies,now,stamp)
                 time.sleep(.06)
-        except Exception:
-            pass
+        except Exception as error:
+            print('视频处理异常',type(error).__name__)
         finally:
             if cap is not None:
                 stop.set()
@@ -333,7 +403,7 @@ def stream(url,token):
         with lock:
             if token!=generation: return
             picture=None
-            gate.tracks.clear()
+            passage.reset()
             state.update(status='连接中断，5 秒后重试',live=False,seen=[])
         time.sleep(5)
 
@@ -346,7 +416,7 @@ def camera():
     with lock:
         generation+=1
         picture=None
-        gate.tracks.clear()
+        passage.reset()
         state.update(status='正在加载模型' if url else '待连接',live=False,active=bool(url),seen=[])
         if url:
             threading.Thread(target=stream,args=(url,generation),daemon=True).start()
