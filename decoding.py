@@ -21,19 +21,19 @@ def start(url):
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=6, check=True)
     video = json.loads(probe.stdout)['streams'][0]
     w, h = int(video['width']), int(video['height'])
-    if video['codec_name'] not in ('h264', 'hevc') or not (0 < w <= 16384 and 0 < h <= 16384):
+    if video['codec_name'] not in ('h264', 'hevc') or not (2 <= w <= 16384 and 0 < h <= 16384):
         raise ValueError('Unsupported stream')
     # Pin both dimensions so a resolution change cannot shift raw frame boundaries.
-    width = min(1280, w)
+    width = min(1280, w - w % 2)
     height = max(2, 2 * ((h * width + w) // (2 * w)))
-    filters = f'fps=10,scale={width}:{height}'
+    filters = f'fps=10,scale={width}:{height}:out_range=tv:out_color_matrix=bt601'
     proc = subprocess.Popen([
         'ffmpeg', '-nostdin', '-loglevel', 'error', '-rtsp_transport', 'tcp',
         '-hwaccel', 'videotoolbox', '-noautorotate', '-i', url, '-map', '0:v:0',
-        '-an', '-vf', filters, '-f', 'rawvideo', '-pix_fmt', 'bgr24', 'pipe:1'],
+        '-an', '-vf', filters, '-f', 'rawvideo', '-pix_fmt', 'yuv420p', 'pipe:1'],
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     proc.cleanup = atexit.register(partial(shutdown, proc))
-    return proc, (height, width, 3)
+    return proc, (height * 3 // 2, width)
 
 
 def shutdown(proc):

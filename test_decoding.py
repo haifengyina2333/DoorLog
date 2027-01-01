@@ -23,10 +23,11 @@ class DecoderTest(unittest.TestCase):
             for codec,w,h,shape in [('hevc',1920,1080,(720,1280,3)),('h264',640,480,(480,640,3))]:
                 probe.return_value.stdout = json.dumps({'streams':[dict(codec_name=codec,width=w,height=h)]})
                 _, actual = decoding.start('source')
-                self.assertEqual(actual,shape)
+                self.assertEqual(actual,(shape[0]*3//2,shape[1]))
                 args = launch.call_args.args[0]
                 self.assertIn('videotoolbox',args)
-                self.assertIn(f'fps=10,scale={shape[1]}:{shape[0]}',args)
+                self.assertTrue(args[args.index('-vf')+1].startswith(f'fps=10,scale={shape[1]}:{shape[0]}:'))
+                self.assertIn('yuv420p',args)
 
     def test_short_reads_and_partial_eof(self):
         try:

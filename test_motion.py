@@ -110,4 +110,27 @@ class ServiceTest(unittest.TestCase):
              patch.object(app.passage,'step',return_value=[(1,None,0,'out')]), \
              patch.object(app.review,'queue'), patch.object(app,'picture'), app.writer:
             app.analyse(image,[],{1:(10,10,100,260)},1,app.today()+' 12:00:00',gallery)
+            self.assertEqual(results,[True,True])
+            self.assertEqual(app.frame().status_code,200)
+            self.assertEqual(app.frame().status_code,200)
         self.assertEqual(results,[True,True,True])
+
+    def test_i420_motion_and_cached_preview(self):
+        gate = app.MotionGate(cv2)
+        image = np.zeros((360,640,3),np.uint8)
+        raw = cv2.cvtColor(image,cv2.COLOR_BGR2YUV_I420)
+        self.assertEqual(raw.nbytes*2,image.nbytes)
+        self.assertEqual(gate.action(raw,0),'track')
+        self.assertEqual(gate.action(raw,3),'preview')
+        self.assertEqual(gate.action(raw,3.1),'skip')
+        image[80:160,100:124] = (0,0,255)
+        raw = cv2.cvtColor(image,cv2.COLOR_BGR2YUV_I420)
+        self.assertEqual(gate.action(raw,3.2),'track')
+        with patch.object(app,'cv',cv2,create=True):
+            preview = app.Preview(raw)
+            self.assertIsNone(preview.data)
+            data = preview.jpeg()
+            self.assertIs(data,preview.jpeg())
+            decoded = cv2.imdecode(np.frombuffer(data,np.uint8),cv2.IMREAD_COLOR)
+            self.assertEqual(decoded.shape,image.shape)
+            self.assertGreater(decoded[100,110,2],220)

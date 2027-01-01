@@ -149,10 +149,40 @@ def daily():
         abort(400)
 
 
+class Preview:
+    # Published images are immutable. Encode at most once, only on demand.
+    def __init__(self, image, boxes=(), quality=80):
+        self.image = image
+        self.boxes = boxes
+        self.quality = quality
+        self.mutex = threading.Lock()
+        self.data = None
+
+    def jpeg(self):
+        with self.mutex:
+            if self.data is None:
+                image = self.image
+                if image.ndim == 2:
+                    image = cv.cvtColor(image, cv.COLOR_YUV2BGR_I420)
+                image = shrink(image)
+                for index, ((x,y,r,b),known) in enumerate(self.boxes,1):
+                    color = (155,230,60) if known else (40,180,255)
+                    cv.rectangle(image,(x,y),(r,b),color,2)
+                    cv.putText(image,str(index),(x,max(18,y-5)),0,.65,color,2)
+                self.data = cv.imencode('.jpg',image,[cv.IMWRITE_JPEG_QUALITY,self.quality])[1].tobytes()
+                self.image = None
+            return self.data
+
+
 @app.get('/frame')
 def frame():
     with lock:
-        return Response(picture or b'',status=200 if picture else 204,mimetype='image/jpeg')
+        snapshot, token = picture, generation
+    data = snapshot.jpeg() if snapshot else None
+    with lock:
+        if token != generation or picture is None:
+            data = None
+    return Response(data or b'',status=200 if data else 204,mimetype='image/jpeg')
 
 @app.post('/enroll')
 def enroll():
@@ -350,16 +380,14 @@ def analyse(frame, faces, bodies, now, stamp, gallery):
             elif tid in photos:
                 review.queue(db,stamp,kind,photos[tid],suggestions.get(tid))
     seen = []
+    boxes = []
     for tid,owner,score,_ in tracked:
-        x,y,r,b = bodies[tid]
-        color = (155,230,60) if isinstance(owner,str) else (40,180,255)
-        cv.rectangle(frame,(x,y),(r,b),color,2)
-        cv.putText(frame,str(len(seen)+1),(x,max(18,y-5)),0,.65,color,2)
+        boxes.append((tuple(bodies[tid]),isinstance(owner,str)))
         if isinstance(owner,str):
             seen.append(f'{owner} · {score:.2f}' + (' · 轨迹延续' if tid not in observations else ''))
         else:
             seen.append(f'待标注 #{owner}' if owner else '身份未确认')
-    preview = cv.imencode('.jpg',frame,[cv.IMWRITE_JPEG_QUALITY,80])[1].tobytes()
+    preview = Preview(frame,boxes)
     with lock:
         picture = preview
         state.update(status='人体追踪中',live=True,seen=seen)
@@ -434,8 +462,11 @@ class MotionGate:
         return self.cv.countNonZero(mask) >= 18
 
     def action(self, frame, now):
-        small = self.cv.resize(frame, (160, 90), interpolation=self.cv.INTER_LINEAR)
-        gray = self.cv.cvtColor(small, self.cv.COLOR_BGR2GRAY)
+        # I420 stores the full-resolution luma plane before the two chroma planes.
+        luma = frame.ndim == 2
+        source = frame[:frame.shape[0]*2//3] if luma else frame
+        small = self.cv.resize(source, (160, 90), interpolation=self.cv.INTER_LINEAR)
+        gray = self.cv.convertScaleAbs(small, alpha=255/219, beta=-16*255/219) if luma else self.cv.cvtColor(small, self.cv.COLOR_BGR2GRAY)
         gray = self.cv.GaussianBlur(gray, (5, 5), 0)
         motion = self.previous is None or self.changed(gray, self.previous)
         if self.reference is not None and not motion:
@@ -505,9 +536,8 @@ def process_frames(frames, ready, reader, token, detector, gallery, decoder):
         action = gate.action(img, now)
         if action == 'skip':
             continue
-        img = shrink(img)
         if action == 'preview':
-            preview = cv.imencode('.jpg', img, [cv.IMWRITE_JPEG_QUALITY, 75])[1].tobytes()
+            preview = Preview(img,quality=75)
             with lock:
                 if token != generation:
                     return
@@ -517,6 +547,9 @@ def process_frames(frames, ready, reader, token, detector, gallery, decoder):
                 picture = preview
                 state.update(status='静止待机', live=True, seen=[])
             continue
+        if img.ndim == 2:
+            img = cv.cvtColor(img, cv.COLOR_YUV2BGR_I420)
+        img = shrink(img)
         with engine:
             if token != generation:
                 return

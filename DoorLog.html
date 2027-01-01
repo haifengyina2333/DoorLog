@@ -286,7 +286,7 @@ function cameraStatus(){
    $('noVideo').textContent=state.active?state.status:'连接摄像头后，实时画面将在这里显示'
    $('noVideo').hidden=state.live||!$('scene').hidden
    if(!state.live)frame.hidden=true
-   if(state.live&&!previewBusy){
+   if(state.live&&!document.hidden&&!previewBusy){
      $('scene').hidden=true
      previewBusy=true
      frame.onload=()=>{previewBusy=false;frame.hidden=!state.live}
@@ -359,10 +359,15 @@ async function sync(force=false){
 async function refresh(){
  if(demo){refreshDemo();render()}else await sync(true)
 }
+let nextReport=0
 async function poll(){
+ if(document.hidden){setTimeout(poll,1000);return}
  if(follow&&today()!==day){day=today();rows=[];await refresh()}
- else if(!demo&&!loading)await sync()
- setTimeout(poll,view==='camera'&&state.live?250:3000)
+ else if(!demo&&!loading){
+   if(view==='camera'&&state.live&&Date.now()<nextReport)cameraStatus()
+   else {await sync();nextReport=Date.now()+3000}
+ }
+ setTimeout(poll,view==='camera'&&state.live?(state.status==='静止待机'?500:250):3000)
 }
 function modal(title,body,save,submit='保存'){
  const form=$('form')
