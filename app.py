@@ -7,6 +7,7 @@ from datetime import datetime, timezone, timedelta
 from urllib.parse import urlsplit
 from crossing import Crossing
 import candidates
+import attendance
 from flask import Flask, request, abort, send_file, Response
 
 root = Path(__file__).resolve().parent
@@ -21,7 +22,9 @@ db.executescript('''CREATE TABLE IF NOT EXISTS faces(name TEXT PRIMARY KEY, vec 
 CREATE TABLE IF NOT EXISTS events(name TEXT, stamp TEXT, score REAL);''')
 candidates.setup(db)
 state = dict(status='待连接', live=False, active=False, direction='down', line=55, threshold=0.52, seen=[])
+state.update(dict(db.execute('SELECT key,value FROM preferences')))
 gate = Crossing()
+seen_today = set()
 picture = None
 generation = 0
 models = None
@@ -93,6 +96,20 @@ def status():
                     people=[r[0] for r in db.execute('SELECT name FROM faces ORDER BY name')],
                     events=db.execute('SELECT * FROM events ORDER BY stamp DESC,rowid DESC LIMIT 200').fetchall())
 
+@app.get('/attendance')
+def daily():
+    now = datetime.now(timezone(timedelta(hours=8))).replace(tzinfo=None)
+    day = request.args.get('day',now.date().isoformat())
+    minutes = request.args.get('minutes',30,type=int)
+    if not 1<=minutes<=1440:
+        abort(400)
+    try:
+        with lock:
+            return dict(rows=attendance.report(db,day,minutes,now))
+    except (ValueError, OverflowError):
+        abort(400)
+
+
 @app.get('/frame')
 def frame():
     with lock:
@@ -133,6 +150,10 @@ def clear():
     with lock, db:
         db.execute('DELETE FROM events')
         db.execute('DELETE FROM arrivals')
+        db.execute('DELETE FROM sightings')
+        gate.tracks.clear()
+        gate.last.clear()
+        seen_today.clear()
     return '记录已清空'
 
 @app.post('/settings')
@@ -140,8 +161,10 @@ def settings():
     p = request.json
     if p['direction'] not in ('down','up','left','right') or not 10<=p['line']<=90 or not .35<=p['threshold']<=.85:
         abort(400)
-    with lock:
-        state.update({key:p[key] for key in ('direction','line','threshold')})
+    with lock, db:
+        changes = {key:p[key] for key in ('direction','line','threshold')}
+        db.executemany('INSERT OR REPLACE INTO preferences VALUES(?,?)',changes.items())
+        state.update(changes)
         gate.tracks.clear()
     return '已应用'
 
@@ -238,12 +261,18 @@ def analyse(frame, faces, now, stamp):
             direction = state['direction']
             pos = (x+bw/2)/w if direction in ('left','right') else (y+bh/2)/h
             dist = (pos-state['line']/100)*(-1 if direction in ('left','up') else 1)
-            if gate.update(identity,dist,now):
+            key = (identity,stamp[:10])
+            if key not in seen_today:
+                with db:
+                    db.execute('INSERT OR IGNORE INTO sightings VALUES(?,?,?)',(*key,stamp))
+                seen_today.add(key)
+            kind = gate.update(identity,dist,now)
+            if kind:
                 with db:
                     if valid:
-                        db.execute('INSERT INTO events VALUES(?,?,?)',(name,stamp,round(score,3)))
+                        db.execute('INSERT INTO events(name,stamp,score,kind) VALUES(?,?,?,?)',(name,stamp,round(score,3),kind))
                     else:
-                        db.execute('INSERT INTO arrivals VALUES(?,?)',(identity,stamp))
+                        db.execute('INSERT INTO arrivals(id,stamp,kind) VALUES(?,?,?)',(identity,stamp,kind))
         color = (155,230,60) if valid else (40,180,255)
         cv.rectangle(frame,(x,y),(x+bw,y+bh),color,2)
         cv.putText(frame,str(len(seen)+1),(x,max(18,y-5)),0,.65,color,2)

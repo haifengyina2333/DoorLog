@@ -4,23 +4,20 @@ class Crossing:
         self.last = {}
 
     def update(self, name, distance, now):
-        # Coordinate increases toward the room. Require two samples on each side.
-        if now - self.tracks.get(name, (0,))[0] > 1.5 or name not in self.tracks:
-            self.tracks[name] = (now, 0, 0)
-        _, outside, inside = self.tracks[name]
-        if distance < -0.025:
-            outside = min(2, outside + 1)
-            inside = 0
-        elif distance > 0.025:
-            if outside < 2:
-                outside = 0
-            else:
-                inside += 1
-        self.tracks[name] = (now, outside, inside)
-        if inside < 2:
-            return False
-        del self.tracks[name]
-        if now - self.last.get(name, -100) < 8:
-            return False
-        self.last[name] = now
-        return True
+        previous, stable, side, count = self.tracks.get(name, (now, 0, 0, 0))
+        if now - previous > 1.5:
+            stable = side = count = 0
+        current = 0 if abs(distance) <= .025 else (1 if distance > 0 else -1)
+        count = count + 1 if current == side else 1
+        before = stable
+        if current and count >= 2:
+            stable = current
+        self.tracks[name] = (now, stable, current, count)
+        if not before or before == stable:
+            return None
+        kind = 'in' if stable == 1 else 'out'
+        last_kind, when = self.last.get(name, (None, now))
+        if kind == last_kind and now - when < 8:
+            return None
+        self.last[name] = (kind, now)
+        return kind
