@@ -26,7 +26,7 @@ def start(url):
     # Pin both dimensions so a resolution change cannot shift raw frame boundaries.
     width = min(1280, w - w % 2)
     height = max(2, 2 * ((h * width + w) // (2 * w)))
-    filters = f'fps=10,scale={width}:{height}:out_range=tv:out_color_matrix=bt601'
+    filters = f'fps=10,scale={width}:{height}'
     proc = subprocess.Popen([
         'ffmpeg', '-nostdin', '-loglevel', 'error', '-rtsp_transport', 'tcp',
         '-hwaccel', 'videotoolbox', '-noautorotate', '-i', url, '-map', '0:v:0',

@@ -26,7 +26,7 @@ class DecoderTest(unittest.TestCase):
                 self.assertEqual(actual,(shape[0]*3//2,shape[1]))
                 args = launch.call_args.args[0]
                 self.assertIn('videotoolbox',args)
-                self.assertTrue(args[args.index('-vf')+1].startswith(f'fps=10,scale={shape[1]}:{shape[0]}:'))
+                self.assertEqual(args[args.index('-vf')+1], f'fps=10,scale={shape[1]}:{shape[0]}')
                 self.assertIn('yuv420p',args)
 
     def test_short_reads_and_partial_eof(self):
