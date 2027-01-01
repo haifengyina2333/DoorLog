@@ -279,7 +279,7 @@ function play(){
 }
 function cameraStatus(){
  $('live').textContent=state.status
- $('model').textContent=demo?'演示模式 · 使用虚拟轨迹':({hw:'硬解 · VideoToolbox',soft:'软解 · OpenCV'}[state.decoder]||'等待视频')+' · '+state.reid+' · 今日穿着档案 '+state.outfits+' 人'
+ $('model').textContent=demo?'演示模式 · 使用虚拟轨迹':({hw:'硬解 · VideoToolbox',soft:'软解 · OpenCV',ffsoft:'软解 · FFmpeg'}[state.decoder]||'等待视频')+' · '+state.reid+' · 今日穿着档案 '+state.outfits+' 人'
  $('seen').textContent=state.seen.map((v,i)=>(i+1)+' · '+v).join('　')|| (demo?'模拟轨迹不会写入考勤':'暂无正在追踪的人员')
  const frame=$('frame')
  if(!demo){

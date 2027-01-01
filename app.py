@@ -521,7 +521,7 @@ def process_frames(frames, ready, reader, token, detector, gallery, decoder):
         if token != generation:
             return
         if not frames:
-            if time.monotonic() - last_frame > 6:
+            if time.monotonic() - last_frame > (12 if first else 6):
                 raise TimeoutError('No frames received')
             continue
         last_frame = time.monotonic()
@@ -530,7 +530,7 @@ def process_frames(frames, ready, reader, token, detector, gallery, decoder):
             with lock:
                 if token != generation:
                     return
-                state["decoder"] = decoder
+                state["decoder"] = decoder() if callable(decoder) else decoder
             first = False
         was_idle = gate.idle
         action = gate.action(img, now)
@@ -600,11 +600,11 @@ def stream(url,token):
             frames = deque(maxlen=1)
             ready = threading.Event()
             if hardware:
-                proc, shape = decoding.start(url)
+                proc = decoding.start(url)
                 if token != generation:
                     return
                 reader = threading.Thread(target=decoding.read,
-                                          args=(proc, shape, frames, ready, stop), daemon=True)
+                                          args=(proc, frames, ready, stop), daemon=True)
             else:
                 cap = cv.VideoCapture(url,cv.CAP_FFMPEG,[cv.CAP_PROP_OPEN_TIMEOUT_MSEC,6000,cv.CAP_PROP_READ_TIMEOUT_MSEC,4000])
                 if not cap.isOpened():
@@ -614,12 +614,13 @@ def stream(url,token):
             reader.start()
             cap = None  # Ownership transferred to read_frames.
             problem = stage+'未收到首帧'
-            process_frames(frames, ready, reader, token, detector, gallery, 'hw' if hardware else 'soft')
+            decoder = (lambda: 'ffsoft' if proc.software else 'hw') if hardware else 'soft'
+            process_frames(frames, ready, reader, token, detector, gallery, decoder)
         except Exception as error:
             if reader is None:
                 problem = decoding.probe_failure(error) if hardware else 'OpenCV 无法打开视频流'
             elif isinstance(error,TimeoutError):
-                problem = stage+'连续 6 秒无画面'
+                problem = stage+('连续 6 秒无画面' if state['decoder'] else '等待首帧超时')
             else:
                 problem = '画面处理异常 · '+type(error).__name__
             print(problem)
@@ -648,7 +649,7 @@ def stream(url,token):
             picture=None
             passage.reset()
             if hardware:
-                previous = problem
+                previous = (proc.reason if proc is not None else None) or problem
                 hardware = False
                 state.update(decoder=None,status='正在切换软解',live=False,seen=[])
                 continue

@@ -1,5 +1,4 @@
 import io
-import json
 import subprocess
 import threading
 import unittest
@@ -18,16 +17,29 @@ class DecoderTest(unittest.TestCase):
             self.assertTrue(decoding.available('auto'))
             self.assertFalse(decoding.available('soft'))
 
-    def test_both_codecs_and_no_upscale(self):
+    def test_single_connection(self):
         with patch('subprocess.run') as probe, patch('subprocess.Popen') as launch, patch('atexit.register'):
-            for codec,w,h,shape in [('hevc',1920,1080,(720,1280,3)),('h264',640,480,(480,640,3))]:
-                probe.return_value.stdout = json.dumps({'streams':[dict(codec_name=codec,width=w,height=h)]})
-                _, actual = decoding.start('source')
-                self.assertEqual(actual,(shape[0]*3//2,shape[1]))
-                args = launch.call_args.args[0]
-                self.assertIn('videotoolbox',args)
-                self.assertEqual(args[args.index('-vf')+1], f'fps=10,scale={shape[1]}:{shape[0]}')
-                self.assertIn('yuv420p',args)
+            launch.return_value.stderr = io.BytesIO(b'')
+            proc = decoding.start('source')
+            proc.monitor.join()
+            probe.assert_not_called()
+            args = launch.call_args.args[0]
+            self.assertEqual(args.count('source'),1)
+            self.assertIn('videotoolbox',args)
+            self.assertEqual(args[args.index('-vf')+1], "fps=10,scale='trunc(min(1280,iw)/2)*2':-2")
+            self.assertIn('yuv420p',args)
+            self.assertIn('yuv4mpegpipe',args)
+
+    def test_header(self):
+        self.assertEqual(decoding.dimensions(b'YUV4MPEG2 W1280 H720 C420mpeg2\n'),(1080,1280))
+        for header in (b'',b'YUV4MPEG2 W1280 H720 C444\n',b'YUV4MPEG2 W1279 H720 C420\n'):
+            with self.assertRaises(ValueError):
+                decoding.dimensions(header)
+
+    def test_permission(self):
+        proc = Mock(stderr=io.BytesIO(b'secret Operation not permitted\n'))
+        decoding.diagnostics(proc)
+        self.assertEqual(proc.reason,'系统禁止访问摄像头网络')
 
     def test_short_reads_and_partial_eof(self):
         try:
@@ -38,7 +50,8 @@ class DecoderTest(unittest.TestCase):
             def readinto(self,b):
                 return super().readinto(b[:2])
         frames = deque(maxlen=1)
-        decoding.read(Mock(stdout=Pipe(bytes(range(14)))), (1,2,3), frames,
+        raw = b'YUV4MPEG2 W2 H2 C420jpeg\n'+b''.join(b'FRAME\n'+bytes(range(i,min(14,i+6))) for i in (0,6,12))
+        decoding.read(Mock(stdout=Pipe(raw)), frames,
                       threading.Event(), threading.Event())
         self.assertEqual(frames[0][1].tobytes(),bytes(range(6,12)))
         self.assertTrue(frames[0][1].flags.writeable)
