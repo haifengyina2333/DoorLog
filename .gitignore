@@ -1,0 +1,9 @@
+local/
+.venv/
+__pycache__/
+*.db*
+*.onnx
+*.jpg
+*.png
+.env*
+.DS_Store

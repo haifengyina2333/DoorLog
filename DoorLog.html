@@ -1,0 +1,165 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>门迹 · 房间入口</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#182739;font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}header,section,.row,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{background:white;border-bottom:1px solid #dfe5eb;padding:17px max(4%,(100% - 1220px)/2)}header b{font-size:20px;letter-spacing:1px}i{display:inline-block;width:29px;height:29px;border:6px solid #157b68;border-bottom:0;border-radius:6px 6px 0 0;transform:skewY(-9deg)}main{max-width:1260px;margin:32px auto;padding:0 20px}.push{margin-left:auto}h1,h2,p{margin:0}h1{font-size:26px}h2{font-size:17px}small,.muted{color:#65758a;font-size:13px}button,input,select{font:inherit;border:1px solid #d7dfe6;background:white;padding:8px 13px;border-radius:9px;color:inherit;max-width:100%}button{cursor:pointer;font-weight:500}button:hover{filter:brightness(.95)}.primary{background:#08765f;color:white;border-color:#08765f}button:disabled{opacity:.5}article,aside,footer{background:white;border:1px solid #dfe5ea;border-radius:17px;overflow:hidden}section{display:grid;grid-template-columns: minmax(0,2fr) minmax(290px,1fr);align-items:stretch;margin:20px 0;gap:18px}.row{padding:17px 20px}.badge{background:#e5f5ee;color:#08765f;padding:4px 10px;border-radius:20px;font-size:12px}.screen{position:relative;background:#132332;color:white;overflow:hidden}.screen img,.screen canvas{display:block;width:100%}.screen img{min-height:120px}.line{position:absolute;background:#58f8bf;box-shadow:0 0 6px #33ff9c66;pointer-events:none}.line span{position:absolute;white-space:nowrap;top:0;left:0;padding:2px 8px;background:#58f8bf;color:#103c34;font-size:12px;border-radius:3px}.tools{padding:15px 20px;border-top:1px solid #edf0f3}.tools input{width:110px;accent-color:#08765f}.list{max-height:430px;overflow:auto}.entry{display:flex;align-items:center;gap:12px;border-top:1px solid #edf0f3;padding:15px 20px}.avatar{display:grid;place-items:center;border-radius:50%;width:38px;height:38px;background:#e6f4f1;color:#08765f;font-weight:600;flex-shrink:0}.entry b{overflow-wrap:anywhere}.entry time{margin-left:auto;font:15px monospace}.empty{text-align:center;padding:42px 12px;color:#77859a}dialog{border:none;border-radius:18px;padding:24px;width:min(420px,92%);color:inherit}dialog::backdrop{background:#08152877}form{display:grid;gap:15px}#msg{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#162b38;color:white;border-radius:12px;padding:12px 20px;z-index:5}#msg:empty,[hidden]{display:none!important}.sub{padding:0 20px 16px}.danger{color:#b24b42;border:0;padding:4px;font-size:13px}#people{display:flex;flex-wrap:wrap}#people .entry{flex:1;min-width:220px}#clock{font-variant-numeric:tabular-nums}@media(max-width:820px){section{grid-template-columns:1fr}main{margin:20px auto;padding:0 12px}.row,.tools{padding:13px}.list{max-height:300px}header{padding:14px}h1{font-size:22px}}
+</style>
+<header><i></i><b>门迹</b><span class="muted">入口识别</span><span class="push" id="clock"></span></header>
+<main><div class="tools" style="padding:0;border:0"><h1>房间入口</h1><span class="badge" id="mode"></span><button class="push" id="demo">播放过线演示</button><button class="primary" id="connect">连接摄像头</button></div>
+<section><article><div class="row"><h2>入口画面</h2><small class="push" id="status"></small></div>
+<div class="screen"><canvas id="scene" width="1000" height="560"></canvas><img id="video" hidden alt="实时画面"><div class="line" id="line"><span id="arrow"></span></div></div>
+<div class="row" id="seen"></div>
+<div class="tools"><label>进门方向 <select id="dir"><option value="down">↓ 向下</option><option value="up">↑ 向上</option><option value="right">→ 向右</option><option value="left">← 向左</option></select></label><label>门线 <input type="range" min="10" max="90" value="55" id="pos"><output id="pct"></output></label><label>相似度门槛 <input type="number" min=".35" max=".85" step=".01" value=".52" id="score" style="width:76px"></label><button id="apply">应用</button></div></article>
+<aside><div class="row"><h2 id="heading">进入记录</h2><span class="badge" id="count"></span><button class="push danger" id="clear">清空</button></div><p class="muted sub">北京时间 · 最近 200 条 · 数值为余弦相似度</p><div class="list" id="events"></div></aside></section>
+<article style="margin-bottom:18px"><div class="row"><h2>待标注</h2><small id="pendingCount"></small></div><div id="pending" style="display:flex;flex-wrap:wrap;max-height:350px;overflow:auto"></div></article>
+<footer><div class="row"><h2>人员档案</h2><small id="total"></small><button class="push" id="add">＋ 录入照片</button></div><div id="people"></div></footer>
+<p class="muted" style="margin-top:14px" id="hint"></p></main>
+<dialog id="modal"><form id="form"><h2 id="title"></h2><p id="desc" class="muted"></p><input type="password" id="url" autocomplete="off" placeholder="粘贴完整 RTSP 地址"><input id="name" maxlength="24" placeholder="姓名"><input type="file" id="photo" accept="image/jpeg,image/png"><p id="error" style="color:#a63d30"></p><div class="tools"><button type="button" id="cancel">取消</button><button class="primary push" id="save">确定</button></div></form></dialog><div id="msg"></div>
+<script>
+const $=id=>document.getElementById(id), offline=location.origin!=='http://127.0.0.1:8765', ctx=$('scene').getContext('2d')
+let sim=offline,active=false,playing=false,events=[],people=['林晓','陈远'],timer,frameBusy=false,init=false
+const stamp=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'})
+function tick(){$('clock').textContent=stamp()}
+tick();setInterval(tick,1000)
+function toast(s){$('msg').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('msg').textContent='',3500)}
+function element(tag,value,cls=''){let e=document.createElement(tag);e.className=cls;e.textContent=value;return e}
+async function post(path,p={}){
+ let form=p instanceof FormData
+ let res=await fetch('/'+path,{method:'POST',headers:form?{}:{'Content-Type':'application/json'},body:form?p:JSON.stringify(p)})
+ let text=await res.text()
+ if(!res.ok)throw Error(res.status===413?'图片请小于 16 MB':text.slice(0,100))
+ return text
+}
+function list(){
+ $('events').replaceChildren();$('people').replaceChildren()
+ $('count').textContent=events.length+' 条';$('total').textContent=people.length+' 人'
+ for(let [name,date,score] of events){
+ let row=element('div','','entry'),info=element('div','')
+ info.append(element('b',name+' · 进入'),element('br',''),element('small',date.slice(0,10)+'　'+(score==null?'补录':Number(score).toFixed(3))))
+ row.append(element('span',name[0],'avatar'),info,element('time',date.slice(11)));$('events').append(row)}
+ if(!events.length)$('events').append(element('div',sim?'点击「播放过线演示」查看记录':'暂无进入记录','empty'))
+ for(let name of people){
+ let row=element('div','','entry'),del=element('button','删除','push danger')
+ del.onclick=async()=>{if(confirm('删除 '+name+' 的档案？历史记录会保留。')){
+ if(sim){people=people.filter(n=>n!==name);list()}else toast(await post('remove',{name}))}}
+ row.append(element('span',name[0],'avatar'),element('b',name),del);$('people').append(row)}
+ if(!people.length)$('people').append(element('p','连接摄像头即可自动抓拍，也可手动录入','sub muted'))
+}
+function line(){
+ let d=$('dir').value,p=$('pos').value+'%',v=['left','right'].includes(d)
+ $('line').style.cssText=v?'top:0;height:100%;width:2px;left:'+p:'left:0;width:100%;height:2px;top:'+p
+ $('pct').textContent=p;$('arrow').textContent='进门 '+$('dir').selectedOptions[0].text
+}
+function draw(t=0){
+ ctx.fillStyle='#132635';ctx.fillRect(0,0,1000,560)
+ ctx.strokeStyle='#213949';ctx.lineWidth=1
+ for(let x=0;x<1000;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,560);ctx.stroke()}
+ for(let y=0;y<560;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1000,y);ctx.stroke()}
+ ctx.fillStyle='#a1b7c9';ctx.font='22px sans-serif';ctx.textAlign='left'
+ ctx.fillText(sim?'模拟轨迹  /  俯视示意':'等待摄像头连接',32,46)
+ if(!sim)return
+ let d=$('dir').value,v=['left','right'].includes(d),sign=['left','up'].includes(d)?-1:1,p=+$('pos').value/100
+ let a=p+sign*(t-.5)*Math.min(.68,1.55*Math.min(p,1-p))
+ ctx.fillStyle='#547183'
+ for(let s of [0,.68])ctx.fillRect(v?p*1000-7:s*1000,v?s*560:p*560-7,v?14:320,v?180:14)
+ function dot(x,y,label,color){
+ ctx.beginPath();ctx.arc(x,y,27,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()
+ ctx.textAlign='center';ctx.fillStyle='white';ctx.fillText(label,x,y>470?y-41:y+57)}
+ dot(v?a*1000:500,v?280:a*560,'新面孔','#14ad8d')
+ let b=p-sign*Math.min(.23,sign===1?p*.55:(1-p)*.55)
+ dot(v?b*1000:120+t*750,v?90+t*370:b*560,'路过','#6788ae')
+}
+let pendingKey='', sampleId=1
+function renderPending(rows){
+ const key=JSON.stringify([sim,rows])
+ if(key===pendingKey)return
+ pendingKey=key
+ $('pendingCount').textContent=rows.length+' 人'
+ $('pending').replaceChildren()
+ if(!rows.length)$('pending').append(element('p','暂无待标注人员。新面孔匹配满 3 帧后会出现在这里。','sub muted'))
+ for(const [id,date] of rows){
+   const row=element('div','','entry'),tag=element('button','打标建档','primary'),remove=element('button','移除','danger')
+   const pic=element(sim?'span':'img',sim?'？':'','avatar')
+   pic.style.cssText='width:66px;height:74px;border-radius:10px;object-fit:cover'
+   if(!sim)pic.src='/portrait/'+id
+   const info=element('div','')
+   info.append(element('b','待标注 #'+id),element('br',''),element('small',date))
+   tag.onclick=async()=>{
+     const name=prompt('为 #'+id+' 填写姓名，建档后自动关联该组进门记录')?.trim()
+     if(!name)return
+     if(sim){
+       if(people.includes(name)||name.length>24)return toast('姓名重复或过长')
+       people.unshift(name)
+       for(const event of events)if(event[0]==='待标注 #'+id)event[0]=name
+       renderPending([]);list()
+     }else toast(await post('tag',{id,name}))
+   }
+   remove.onclick=async()=>{
+     if(!confirm('移除这组抓拍及未关联的进门记录？'))return
+     if(sim){events=events.filter(e=>e[0]!=='待标注 #'+id);renderPending([]);list()}
+     else toast(await post('discard',{id}))
+   }
+   row.append(pic,info,tag,remove);$('pending').append(row)
+ }
+}
+window.onunhandledrejection=e=>toast(e.reason.message)
+function mode(){
+ renderPending([])
+ $('mode').textContent=sim?'模拟演示':'本机服务';$('heading').textContent=sim?'模拟进入记录':'进入记录'
+ $('hint').textContent=sim?'演示使用虚拟轨迹和示例分数，照片仅预览，刷新后清空。实机识别请运行 start.command。':'抓拍和人脸特征保存在本机 local 文件夹。请仅录入已获授权的人员。'
+ $('connect').textContent=active?'断开摄像头':sim&&!offline?'返回实机':'连接摄像头'
+ $('demo').disabled=active||playing
+ if(sim){$('status').textContent='离线示意';$('seen').textContent='绿色轨迹进入，蓝色轨迹路过';$('video').hidden=true;$('scene').hidden=false}
+ line();draw();list()
+}
+$('demo').onclick=()=>{
+ if(!sim){sim=true;events=[];people=['林晓','陈远']}else{events=events.filter(e=>!e[0].startsWith('待标注 #'))}
+ playing=true;mode();sampleId++;let start=performance.now(),logged=false
+ function step(now){let t=Math.min(1,(now-start)/3400);draw(t)
+ if(t>.7&&!logged){const date=stamp();renderPending([[sampleId,date]]);events.unshift(['待标注 #'+sampleId,date,null]);events=events.slice(0,200);list();logged=true}
+ if(t<1)requestAnimationFrame(step);else{playing=false;$('demo').disabled=false}}
+ requestAnimationFrame(step)
+}
+$('pos').oninput=$('dir').onchange=()=>{line();if(sim)draw()}
+$('apply').onclick=async()=>{if(sim)return toast('模拟门线已更新');toast(await post('settings',{direction:$('dir').value,line:+$('pos').value,threshold:+$('score').value}))}
+$('clear').onclick=async()=>{if(confirm('清空当前模式全部记录？')){if(!sim)await post('clear');events=[];list()}}
+function openForm(cam){
+ $('form').reset();$('url').hidden=!cam;$('photo').hidden=$('name').hidden=cam
+ $('url').required=cam;$('photo').required=$('name').required=!cam
+ $('title').textContent=cam?'连接入口摄像头':'录入人员'
+ $('desc').textContent=cam?'粘贴 192.168.1.10 的完整地址。连接信息仅在运行期间使用。':sim?'仅模拟录入，选择照片后可预览。':'使用单人正脸 JPG 或 PNG。首次使用需联网下载模型。'
+ $('error').textContent='';$('modal').showModal()
+}
+$('add').onclick=()=>openForm(false)
+$('photo').onchange=()=>{let file=$('photo').files[0];if(file){let img=document.createElement('img');img.style.cssText='max-height:160px;max-width:100%';img.src=URL.createObjectURL(file);img.onload=()=>URL.revokeObjectURL(img.src);$('desc').replaceChildren(img)}}
+$('cancel').onclick=()=>$('modal').close()
+$('connect').onclick=async()=>{
+ if(playing)return
+ if(offline)return toast('请解压完整版，运行 start.command 后连接摄像头')
+ if(sim){sim=false;people=[];events=[];init=false;mode();return}
+ if(active){await post('camera',{url:''});return}
+ openForm(true)
+}
+$('form').onsubmit=async e=>{
+ e.preventDefault();$('save').disabled=true;$('error').textContent='处理中…'
+ try{
+ if(!$('url').hidden){await post('camera',{url:$('url').value});$('url').value=''}
+ else{let name=$('name').value.trim();if(!name||people.includes(name))throw Error('请填写不同的有效姓名')
+ if(sim){people.unshift(name);list()}else{let data=new FormData();data.append('name',name);data.append('photo',$('photo').files[0]);toast(await post('enroll',data))}}
+ $('modal').close()
+ }catch(err){$('error').textContent=err.message}finally{$('save').disabled=false}
+}
+let previous=''
+async function poll(){
+ if(!sim)try{
+ let s=await (await fetch('/state')).json()
+ if(sim)return
+ if(!init){$('pos').value=s.line;$('dir').value=s.direction;$('score').value=s.threshold;line();init=true;previous=''}
+ renderPending(s.pending);active=s.active;$('connect').textContent=active?'断开摄像头':'连接摄像头';$('demo').disabled=active
+ $('status').textContent=s.status;$('seen').textContent=s.seen.map((x,i)=>(i+1)+' · '+x).join('　')||'当前未检测到人脸'
+ let key=JSON.stringify([s.events,s.people]);if(key!==previous){events=s.events;people=s.people;list();previous=key}
+ $('scene').hidden=s.live;$('video').hidden=!s.live
+ if(s.live&&!frameBusy){frameBusy=true;$('video').onload=$('video').onerror=()=>frameBusy=false;$('video').src='/frame?'+Date.now()}
+ }catch{$('status').textContent='本机服务已断开';$('video').hidden=true;$('scene').hidden=false}
+
+}
+mode();if(!offline){(async function loop(){await poll();setTimeout(loop,180)})()}
+</script></html>
