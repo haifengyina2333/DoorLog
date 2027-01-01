@@ -2,6 +2,7 @@ import os
 os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = 'rtsp_transport;tcp'
 os.environ['OPENCV_LOG_LEVEL'] = 'SILENT'
 import threading, sqlite3, time, urllib.request, webbrowser
+from collections import deque
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from urllib.parse import urlsplit
@@ -383,6 +384,109 @@ def body_model():
     return BodyDetector(path)
 
 
+class MotionGate:
+    """Keep a short tracking tail and check slow movement against the idle frame."""
+    def __init__(self, cv_module):
+        self.cv = cv_module
+        self.previous = None
+        self.reference = None
+        self.active_until = 0
+        self.preview_due = 0
+        self.idle = False
+
+    def changed(self, current, prior):
+        delta = self.cv.absdiff(current, prior)
+        mask = self.cv.threshold(delta, 18, 255, self.cv.THRESH_BINARY)[1]
+        return self.cv.countNonZero(mask) >= 18
+
+    def action(self, frame, now):
+        small = self.cv.resize(frame, (160, 90), interpolation=self.cv.INTER_LINEAR)
+        gray = self.cv.cvtColor(small, self.cv.COLOR_BGR2GRAY)
+        gray = self.cv.GaussianBlur(gray, (5, 5), 0)
+        motion = self.previous is None or self.changed(gray, self.previous)
+        if self.reference is not None and not motion:
+            motion = self.changed(gray, self.reference)
+        self.previous = gray
+        if motion:
+            self.active_until = now + 3
+            self.reference = None
+        if now < self.active_until:
+            self.idle = False
+            return 'track'
+        if not self.idle:
+            self.reference = gray
+            self.preview_due = now
+            self.idle = True
+        if now >= self.preview_due:
+            self.preview_due = now + .5
+            return 'preview'
+        return 'skip'
+
+
+def read_frames(camera, frames, ready, stop, token):
+    # Only the reader owns the capture, including when a timed join expires.
+    due = 0
+    try:
+        while token == generation and not stop.is_set():
+            if not camera.grab():
+                break
+            now = time.monotonic()
+            if now < due or stop.is_set() or token != generation:
+                continue
+            due = due + .1 if now - due < .05 else now + .1
+            ok, image = camera.retrieve()
+            if not ok:
+                break
+            stamp = datetime.now(timezone(timedelta(hours=8))).strftime('%Y-%m-%d %H:%M:%S')
+            frames.append((now, image, stamp))
+            ready.set()
+    finally:
+        camera.release()
+        ready.set()
+
+
+def process_frames(frames, ready, reader, token, detector, gallery):
+    global picture
+    gate = MotionGate(cv)
+    last_frame = time.monotonic()
+    while token == generation and (reader.is_alive() or frames):
+        ready.wait(.25)
+        ready.clear()
+        if token != generation:
+            return
+        if not frames:
+            if time.monotonic() - last_frame > 6:
+                raise TimeoutError('No frames received')
+            continue
+        last_frame = time.monotonic()
+        now, img, stamp = frames.pop()
+        was_idle = gate.idle
+        action = gate.action(img, now)
+        if action == 'skip':
+            continue
+        img = shrink(img)
+        if action == 'preview':
+            preview = cv.imencode('.jpg', img, [cv.IMWRITE_JPEG_QUALITY, 75])[1].tobytes()
+            with lock:
+                if token != generation:
+                    return
+                if not was_idle:
+                    passage.reset()
+                    detector.reset()
+                picture = preview
+                state.update(status='静止待机', live=True, seen=[])
+            continue
+        with engine:
+            if token != generation:
+                return
+            faces = detect(img)
+            bodies = detector.update(img)
+        with lock:
+            if token != generation:
+                return
+            analyse(img, faces, bodies, now, stamp, gallery)
+
+
 def stream(url,token):
     global picture
     try:
@@ -416,37 +520,28 @@ def stream(url,token):
                 state.update(status='正在连接')
             cap = cv.VideoCapture(url,cv.CAP_FFMPEG,[cv.CAP_PROP_OPEN_TIMEOUT_MSEC,6000,cv.CAP_PROP_READ_TIMEOUT_MSEC,4000])
             if not cap.isOpened(): raise IOError()
-            latest = [None]
-            def read(camera,slot):
-                while token==generation and not stop.is_set():
-                    ok,img = camera.read()
-                    if not ok: break
-                    slot[0] = (time.monotonic(),img,datetime.now(timezone(timedelta(hours=8))).strftime('%Y-%m-%d %H:%M:%S'))
-            reader = threading.Thread(target=read,args=(cap,latest),daemon=True)
+            frames = deque(maxlen=1)
+            ready = threading.Event()
+            reader = threading.Thread(target=read_frames,
+                                      args=(cap, frames, ready, stop, token), daemon=True)
             reader.start()
-            while reader.is_alive() and token==generation:
-                item = latest[0]
-                if item is None:
-                    time.sleep(.02)
-                    continue
-                latest[0] = None
-                now,img,stamp = item
-                img = shrink(img)
-                with engine:
-                    faces = detect(img)
-                    bodies = detector.update(img)
-                with lock:
-                    if token!=generation: break
-                    analyse(img,faces,bodies,now,stamp,gallery)
-                time.sleep(.06)
+            cap = None  # Ownership transferred to read_frames.
+            process_frames(frames, ready, reader, token, detector, gallery)
         except Exception as error:
             print('视频处理异常',type(error).__name__)
         finally:
+            stop.set()
             if cap is not None:
-                stop.set()
-                if reader and reader.is_alive():
-                    reader.join()
                 cap.release()
+            elif reader is not None and reader.is_alive():
+                reader.join(timeout=5)
+                if reader.is_alive():
+                    with lock:
+                        if token == generation:
+                            picture = None
+                            passage.reset()
+                            state.update(status='取流超时，请重新连接', active=False, live=False, seen=[])
+                    return
         with lock:
             if token!=generation: return
             picture=None
