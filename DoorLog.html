@@ -26,7 +26,7 @@ td[colspan]{white-space:normal;color:#65758a;background:#fafcfd}
 <div class="row"><h2>过线待复核</h2><span class="badge" id="reviewCount"></span>
 <small>仅保留最近 200 条。确认归属后按原时间补记。</small></div>
 <div class="list" id="reviewList"></div></article>
-<section><article><div class="row"><h2>入口画面</h2><small class="push" id="status"></small></div>
+<section><article><div class="row"><h2>入口画面</h2><small id="reidState"></small><small class="push" id="status"></small></div>
 <div class="screen"><canvas id="scene" width="1000" height="560"></canvas><img id="video" hidden alt="实时画面"><div class="line" id="line"><span id="arrow"></span></div></div>
 <div class="row" id="seen"></div>
 <p class="muted sub">请按人体框底边中心校准门线。转身后可短时延续身份，重叠或未确认的过线请查看待复核。</p>
@@ -209,6 +209,7 @@ limitInput.onchange=()=>{
 setInterval(()=>{if(!sim)refreshDay()},4000)
 
 function mode(){
+ $('reidState').textContent=sim?'模拟画面，不执行人体比对':''
  $('reviewBox').hidden=true
  refreshDay()
  renderPending([])
@@ -229,7 +230,7 @@ $('demo').onclick=()=>{
 }
 $('pos').oninput=$('dir').onchange=()=>{line();if(sim)draw()}
 $('apply').onclick=async()=>{if(sim)return toast('模拟门线已更新');toast(await post('settings',{direction:$('dir').value,line:+$('pos').value,threshold:+$('score').value}))}
-$('clear').onclick=async()=>{if(confirm('清空所有日期的进出、首次出现和待复核截图？')){if(!sim)await post('clear');events=[];list();refreshDay()}}
+$('clear').onclick=async()=>{if(confirm('清空所有日期的进出、首次出现、穿着档案和待复核截图？')){if(!sim)await post('clear');events=[];list();refreshDay()}}
 function openForm(cam){
  $('form').reset();$('url').hidden=!cam;$('photo').hidden=$('name').hidden=cam
  $('url').required=cam;$('photo').required=$('name').required=!cam
@@ -266,7 +267,7 @@ function renderReviews(rows,names){
  const list=$('reviewList')
  const selected=new Map([...list.querySelectorAll('select')].map(e=>[e.dataset.id,e.value]))
  list.replaceChildren()
- for(const [id,date,kind] of rows){
+ for(const [id,date,kind,suggestion,similarity,sample,returned] of rows){
    const row=element('div','','row')
    const image=element('img','')
    image.src='/review/'+id
@@ -291,7 +292,32 @@ function renderReviews(rows,names){
    }
    save.onclick=()=>select.value?resolve(select.value):toast('请先选择已建档人员')
    skip.onclick=()=>{if(confirm('忽略这条过线并移除截图？'))resolve(null)}
-   row.append(image,element('b',kind==='in'?'进入':'离开'),element('span',date),select,save,skip)
+   const evidence=element('div','')
+   evidence.style.cssText='flex:1;min-width:215px'
+   evidence.append(element('b',(kind==='in'?'进入':'离开')+' · '+date))
+   const shot=element('div','')
+   shot.append(image,element('div','过线抓拍','muted'))
+   row.append(shot)
+   if(suggestion){
+     if(sample){
+       const ref=element('div','')
+       const photo=element('img','')
+       photo.src='/outfit/'+sample
+       photo.alt='当日服装参考'
+       photo.loading='lazy'
+       photo.style.cssText=image.style.cssText
+       ref.append(photo,element('div','当日参考','muted'))
+       row.append(ref)
+     }
+     evidence.append(element('div','候选人 '+suggestion+' · 人体相似度 '+Number(similarity).toFixed(3)))
+     evidence.append(element('div',returned?'后续识别到进门 '+returned.slice(11):'当日暂无后续识别进门记录','muted'))
+     const use=element('button','选择 '+suggestion)
+     use.onclick=()=>{select.value=suggestion}
+     evidence.append(use)
+   }else{
+     evidence.append(element('div','暂无可靠候选','muted'))
+   }
+   row.append(evidence,select,save,skip)
    list.append(row)
  }
 }
@@ -302,6 +328,7 @@ async function poll(){
  if(sim)return
  if(!init){$('pos').value=s.line;$('dir').value=s.direction;$('score').value=s.threshold;line();init=true;previous=''}
  renderReviews(s.reviews,s.people);renderPending(s.pending);active=s.active;$('connect').textContent=active?'断开摄像头':'连接摄像头';$('demo').disabled=active
+ $('reidState').textContent=s.reid+' · 今日穿着档案 '+s.outfits+' 人'
  $('status').textContent=s.status;$('seen').textContent=s.seen.map((x,i)=>(i+1)+' · '+x).join('　')||'当前未跟踪到人体'
  let key=JSON.stringify([s.events,s.people]);if(key!==previous){events=s.events;people=s.people;list();previous=key}
  $('scene').hidden=s.live;$('video').hidden=!s.live

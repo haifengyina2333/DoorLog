@@ -7,6 +7,7 @@ from datetime import datetime, timezone, timedelta
 from urllib.parse import urlsplit
 from tracking import BodyDetector, Passage, associate
 import review
+import reid
 import candidates
 import attendance
 from flask import Flask, request, abort, send_file, Response
@@ -23,7 +24,14 @@ db.executescript('''CREATE TABLE IF NOT EXISTS faces(name TEXT PRIMARY KEY, vec 
 CREATE TABLE IF NOT EXISTS events(name TEXT, stamp TEXT, score REAL);''')
 candidates.setup(db)
 review.setup(db)
-state = dict(status='待连接', live=False, active=False, direction='down', line=55, threshold=0.52, seen=[])
+def today():
+    return datetime.now(timezone(timedelta(hours=8))).date().isoformat()
+
+
+gallery_day = today()
+with db:
+    reid.prune(db,gallery_day)
+state = dict(status='待连接', live=False, active=False, direction='down', line=55, threshold=0.52, seen=[], reid='未启动')
 state.update(dict(db.execute('SELECT key,value FROM preferences')))
 passage = Passage()
 seen_today = set()
@@ -93,8 +101,14 @@ def home():
 
 @app.get('/state')
 def status():
+    global gallery_day
     with lock:
-        return dict(state, reviews=db.execute('SELECT id,stamp,kind FROM reviews ORDER BY id DESC').fetchall(),
+        if gallery_day!=today():
+            gallery_day=today()
+            with db:
+                reid.prune(db,gallery_day)
+        count = db.execute("SELECT COUNT(DISTINCT person) FROM outfits WHERE typeof(person)='text' AND stamp>=?",(gallery_day,)).fetchone()[0]
+        return dict(state, reviews=review.listing(db), outfits=count,
                     pending=db.execute('SELECT id,first_seen,samples FROM pending WHERE samples>=3 ORDER BY id DESC').fetchall(),
                     people=[r[0] for r in db.execute('SELECT name FROM faces ORDER BY name')],
                     events=db.execute('SELECT * FROM events ORDER BY stamp DESC,rowid DESC LIMIT 200').fetchall())
@@ -144,7 +158,10 @@ def enroll():
 @app.post('/remove')
 def remove():
     with lock, db:
-        db.execute('DELETE FROM faces WHERE name=?',(request.json['name'],))
+        name = request.json['name']
+        db.execute('DELETE FROM faces WHERE name=?',(name,))
+        db.execute('DELETE FROM outfits WHERE person=?',(name,))
+        db.execute('UPDATE reviews SET suggestion=NULL,similarity=NULL,sample=NULL WHERE suggestion=?',(name,))
         passage.reset()
     return '已删除人脸档案，历史记录保留'
 
@@ -156,6 +173,7 @@ def clear():
         db.execute('DELETE FROM sightings')
         passage.reset()
         db.execute('DELETE FROM reviews')
+        db.execute('DELETE FROM outfits')
         seen_today.clear()
     return '记录已清空'
 
@@ -241,7 +259,7 @@ def capture(frame,box,vec,stamp,used):
                       (vec.tobytes(),photo,stamp,quality)).lastrowid
 
 
-def analyse(frame, faces, bodies, now, stamp):
+def analyse(frame, faces, bodies, now, stamp, gallery):
     global picture
     h,w = frame.shape[:2]
     known = [(n,np.frombuffer(v,np.float32)) for n,v in db.execute('SELECT * FROM faces')]
@@ -271,6 +289,15 @@ def analyse(frame, faces, bodies, now, stamp):
         else:
             observations[tid] = labels[index]
     tracked = passage.step(bodies,observations,blocked,now,w,h,state['direction'],state['line'])
+    suggestions = {}
+    if gallery.encoder is not None:
+        try:
+            with db:
+                suggestions = gallery.observe(db,frame,bodies,tracked,observations,blocked,
+                                              stamp,now,state['threshold'])
+        except Exception as error:
+            gallery.encoder = None
+            state['reid'] = '人体比对已暂停 · '+type(error).__name__
     with db:
         for tid,identity,score,kind in tracked:
             if not kind:
@@ -287,7 +314,7 @@ def analyse(frame, faces, bodies, now, stamp):
                 if crop.size:
                     scale = min(1,360/max(crop.shape[:2]))
                     crop = cv.resize(crop,None,fx=scale,fy=scale)
-                    review.queue(db,stamp,kind,cv.imencode('.jpg',crop)[1].tobytes())
+                    review.queue(db,stamp,kind,cv.imencode('.jpg',crop)[1].tobytes(),suggestions.get(tid))
     seen = []
     for tid,owner,score,_ in tracked:
         x,y,r,b = bodies[tid]
@@ -300,6 +327,15 @@ def analyse(frame, faces, bodies, now, stamp):
             seen.append(f'待标注 #{owner}' if owner else '身份未确认')
     picture = cv.imencode('.jpg',frame,[cv.IMWRITE_JPEG_QUALITY,80])[1].tobytes()
     state.update(status='人体追踪中',live=True,seen=seen)
+
+
+@app.get('/outfit/<int:sid>')
+def outfit(sid):
+    with lock:
+        row = db.execute('SELECT image FROM outfits WHERE id=? AND stamp>=?',(sid,today())).fetchone()
+        if not row:
+            abort(404)
+        return Response(row[0],mimetype='image/jpeg')
 
 
 @app.get('/review/<int:rid>')
@@ -358,6 +394,17 @@ def stream(url,token):
             if token==generation:
                 state.update(status='模型加载失败，请检查网络后重试',active=False)
         return
+    try:
+        with engine:
+            gallery = reid.Gallery(reid.Encoder(data))
+        message = '人体比对已启用'
+    except Exception as error:
+        gallery = reid.Gallery(None)
+        message = '人体比对未加载 · '+type(error).__name__
+    with lock:
+        if token!=generation:
+            return
+        state['reid'] = message
     while token==generation:
         detector.reset()
         cap = None
@@ -390,7 +437,7 @@ def stream(url,token):
                     bodies = detector.update(img)
                 with lock:
                     if token!=generation: break
-                    analyse(img,faces,bodies,now,stamp)
+                    analyse(img,faces,bodies,now,stamp,gallery)
                 time.sleep(.06)
         except Exception as error:
             print('视频处理异常',type(error).__name__)
@@ -417,6 +464,7 @@ def camera():
         generation+=1
         picture=None
         passage.reset()
+        state['reid'] = '加载中' if url else '未启动'
         state.update(status='正在加载模型' if url else '待连接',live=False,active=bool(url),seen=[])
         if url:
             threading.Thread(target=stream,args=(url,generation),daemon=True).start()

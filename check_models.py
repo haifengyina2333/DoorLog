@@ -1,6 +1,7 @@
 """Run after installing requirements, without connecting to a camera."""
 import numpy as np
-from app import body_model, detect, load
+from app import body_model, detect, load, data
+from reid import Encoder
 
 
 def main():
@@ -9,6 +10,9 @@ def main():
     blank = np.zeros((480, 640, 3), dtype=np.uint8)
     assert not detect(blank)
     assert not detector.update(blank)
+    encoder = Encoder(data)
+    vector = encoder.encode(np.random.default_rng(42).integers(0,256,(256,128,3),dtype=np.uint8))
+    assert vector and np.isclose(np.linalg.norm(np.frombuffer(vector,dtype=np.float32)),1)
     detector.reset()
     ids = []
     for x in range(10, 15):
@@ -19,7 +23,7 @@ def main():
         tracks = detector.tracker.update_with_detections(detections)
         ids.append(int(tracks.tracker_id[0]))
     assert len(set(ids)) == 1
-    print('模型加载、空画面推理和 ByteTrack 连续追踪自检通过')
+    print('OSNet 特征提取、空画面推理和 ByteTrack 连续追踪自检通过')
 
 
 if __name__ == '__main__':

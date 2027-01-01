@@ -1,4 +1,5 @@
 import attendance
+import reid
 
 def setup(db):
     db.executescript("""
@@ -9,6 +10,7 @@ def setup(db):
         CREATE TABLE IF NOT EXISTS arrivals(id INTEGER, stamp TEXT);
     """)
     attendance.setup(db)
+    reid.setup(db)
 
 
 def label(db, person_id, name):
@@ -22,10 +24,12 @@ def label(db, person_id, name):
         db.execute('INSERT INTO events(name,stamp,score,kind) SELECT ?,stamp,NULL,kind FROM arrivals WHERE id=?', (name, person_id))
         db.execute('''INSERT INTO sightings SELECT ?,day,stamp FROM sightings WHERE person=?
                       ON CONFLICT(person,day) DO UPDATE SET stamp=min(stamp,excluded.stamp)''',(name,person_id))
+        db.execute('UPDATE outfits SET person=? WHERE person=?',(name,person_id))
         discard(db, person_id)
 
 
 def discard(db, person_id):
+    db.execute('DELETE FROM outfits WHERE person=?',(person_id,))
     db.execute('DELETE FROM sightings WHERE person=?',(person_id,))
     db.execute('DELETE FROM pending WHERE id=?', (person_id,))
     db.execute('DELETE FROM arrivals WHERE id=?', (person_id,))
