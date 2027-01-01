@@ -12,7 +12,7 @@ Mac 本地考勤网页。双击 DoorLog.html 可模拟过线和打标。实机�
 
 例如在项目目录运行 `DOORLOG_OPEN_BROWSER=0 DOORLOG_DECODE=soft bash start.command`。改完环境变量需重启服务。
 
-硬解需要 PATH 中有 ffmpeg 和 ffprobe（可通过 Homebrew 安装 ffmpeg）。自动识别 H.264 / H.265，按 10 fps 输出，宽度最多 1280。缺工具、探测失败、进程退出或连续 6 秒没有视频帧时使用 OpenCV。为避免反复启动，本次连接会保持软解，手动断开重连后再尝试硬解。摄像头页和 /state 显示当前解码通道（hw、soft，未收到首帧时为 null）。FFmpeg 和 ffprobe 启动参数含摄像头地址，请勿分享带密码的进程列表。
+硬解需要 ffmpeg 和 ffprobe，自动搜索 PATH、/opt/homebrew/bin 和 /usr/local/bin（可通过 Homebrew 安装 ffmpeg）。自动识别 H.264 / H.265，按 10 fps 输出，宽度最多 1280。缺工具、探测失败、进程退出或连续 6 秒没有视频帧时使用 OpenCV。软解正常时保持连接，软解也失败时等待 5 秒后重新尝试硬解。摄像头页和 /state 显示当前解码通道（hw、soft，未收到首帧时为 null）。FFmpeg 和 ffprobe 启动参数含摄像头地址，请勿分享带密码的进程列表。
 
 四个模型在加载前均校验 SHA256。OSNet 首选 Hugging Face，失败后尝试 hf-mirror.com，每个源的网络操作超时为 45 秒。SQLite 使用 WAL，锁等待上限 5 秒。备份时先停止服务，保留完整 local 目录。
 

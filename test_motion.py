@@ -77,12 +77,13 @@ class ServiceTest(unittest.TestCase):
              patch.object(app,'cv',cv2,create=True), patch.object(app.decoding,'available',return_value=True), \
              patch.object(app.decoding,'start',side_effect=OSError) as start, \
              patch.object(cv2,'VideoCapture',return_value=cap) as soft, \
-             patch.object(app.time,'sleep',side_effect=StopIteration), patch.dict(app.state):
+             patch.object(app.time,'sleep',side_effect=[None,StopIteration]), patch.dict(app.state):
             with self.assertRaises(StopIteration):
                 app.stream('source',app.generation)
-            start.assert_called_once()
-            soft.assert_called_once()
-            cap.release.assert_called_once()
+            self.assertEqual(start.call_count,2)
+            self.assertEqual(soft.call_count,2)
+            self.assertEqual(cap.release.call_count,2)
+            self.assertIn('软解未收到首帧',app.status()['status'])
             self.assertIsNone(app.status()['decoder'])
 
     def test_inference_and_encoding_allow_polling(self):

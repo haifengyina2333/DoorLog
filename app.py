@@ -584,16 +584,19 @@ def stream(url,token):
             return
         state['reid'] = message
     hardware = decoding.available(decode_mode)
+    previous = ''
     while token==generation:
         detector.reset()
         proc = None
         cap = None
         reader = None
         stop = threading.Event()
+        stage = '硬解' if hardware else '软解'
+        problem = stage+'视频流中断'
         try:
             with lock:
                 if token!=generation: return
-                state.update(status='正在连接')
+                state.update(status='正在连接 · '+stage)
             frames = deque(maxlen=1)
             ready = threading.Event()
             if hardware:
@@ -610,9 +613,20 @@ def stream(url,token):
                                           args=(cap, frames, ready, stop, token), daemon=True)
             reader.start()
             cap = None  # Ownership transferred to read_frames.
+            problem = stage+'未收到首帧'
             process_frames(frames, ready, reader, token, detector, gallery, 'hw' if hardware else 'soft')
         except Exception as error:
-            print('视频处理异常',type(error).__name__)
+            if reader is None:
+                problem = decoding.probe_failure(error) if hardware else 'OpenCV 无法打开视频流'
+            elif isinstance(error,TimeoutError):
+                problem = stage+'连续 6 秒无画面'
+            else:
+                problem = '画面处理异常 · '+type(error).__name__
+            print(problem)
+        else:
+            with lock:
+                if token == generation and state['decoder']:
+                    problem = stage+'视频流中断'
         finally:
             stop.set()
             if proc is not None:
@@ -634,11 +648,19 @@ def stream(url,token):
             picture=None
             passage.reset()
             if hardware:
-                hardware = False  # Retry hardware only on an explicit reconnect.
+                previous = problem
+                hardware = False
                 state.update(decoder=None,status='正在切换软解',live=False,seen=[])
                 continue
-            state.update(decoder=None,status='连接中断，5 秒后重试',live=False,seen=[])
+            if previous and not state['decoder']:
+                problem = previous+' · '+problem
+            elif not state['decoder'] and decode_mode != 'soft' and not decoding.available(decode_mode):
+                problem = '硬解工具不可用 · '+problem
+            state.update(decoder=None,status=problem+'，5 秒后重试',live=False,seen=[])
         time.sleep(5)
+        # A healthy software stream stays untouched. Only restart after it ends.
+        previous = ''
+        hardware = decoding.available(decode_mode)
 
 @app.post('/camera')
 def camera():

@@ -52,3 +52,9 @@ class DecoderTest(unittest.TestCase):
         proc.kill.assert_called_once()
         proc.stdout.close.assert_called_once()
         self.assertEqual(proc.wait.call_count,2)
+
+    def test_probe_error_never_discloses_url(self):
+        error = subprocess.CalledProcessError(1, ['secret'], stderr=b'secret 401 Unauthorized')
+        self.assertEqual(decoding.probe_failure(error),'摄像头认证失败')
+        error.stderr = b'unknown secret'
+        self.assertNotIn('secret',decoding.probe_failure(error))
