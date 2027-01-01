@@ -1,340 +1,558 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>门迹 · 公司考勤</title>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>门迹 DoorLog · 考勤</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#182739;font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}header,section,.row,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{background:white;border-bottom:1px solid #dfe5eb;padding:17px max(4%,(100% - 1220px)/2)}header b{font-size:20px;letter-spacing:1px}i{display:inline-block;width:29px;height:29px;border:6px solid #157b68;border-bottom:0;border-radius:6px 6px 0 0;transform:skewY(-9deg)}main{max-width:1260px;margin:32px auto;padding:0 20px}.push{margin-left:auto}h1,h2,p{margin:0}h1{font-size:26px}h2{font-size:17px}small,.muted{color:#65758a;font-size:13px}button,input,select{font:inherit;border:1px solid #d7dfe6;background:white;padding:8px 13px;border-radius:9px;color:inherit;max-width:100%}button{cursor:pointer;font-weight:500}button:hover{filter:brightness(.95)}.primary{background:#08765f;color:white;border-color:#08765f}button:disabled{opacity:.5}article,aside,footer{background:white;border:1px solid #dfe5ea;border-radius:17px;overflow:hidden}section{display:grid;grid-template-columns: minmax(0,2fr) minmax(290px,1fr);align-items:stretch;margin:20px 0;gap:18px}.row{padding:17px 20px}.badge{background:#e5f5ee;color:#08765f;padding:4px 10px;border-radius:20px;font-size:12px}.screen{position:relative;background:#132332;color:white;overflow:hidden}.screen img,.screen canvas{display:block;width:100%}.screen img{min-height:120px}.line{position:absolute;background:#58f8bf;box-shadow:0 0 6px #33ff9c66;pointer-events:none}.line span{position:absolute;white-space:nowrap;top:0;left:0;padding:2px 8px;background:#58f8bf;color:#103c34;font-size:12px;border-radius:3px}.tools{padding:15px 20px;border-top:1px solid #edf0f3}.tools input{width:110px;accent-color:#08765f}.list{max-height:430px;overflow:auto}.entry{display:flex;align-items:center;gap:12px;border-top:1px solid #edf0f3;padding:15px 20px}.avatar{display:grid;place-items:center;border-radius:50%;width:38px;height:38px;background:#e6f4f1;color:#08765f;font-weight:600;flex-shrink:0}.entry b{overflow-wrap:anywhere}.entry time{margin-left:auto;font:15px monospace}.empty{text-align:center;padding:42px 12px;color:#77859a}dialog{border:none;border-radius:18px;padding:24px;width:min(420px,92%);color:inherit}dialog::backdrop{background:#08152877}form{display:grid;gap:15px}#msg{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#162b38;color:white;border-radius:12px;padding:12px 20px;z-index:5}#msg:empty,[hidden]{display:none!important}.sub{padding:0 20px 16px}.danger{color:#b24b42;border:0;padding:4px;font-size:13px}#people{display:flex;flex-wrap:wrap}#people .entry{flex:1;min-width:220px}#clock{font-variant-numeric:tabular-nums}@media(max-width:820px){section{grid-template-columns:1fr}main{margin:20px auto;padding:0 12px}.row,.tools{padding:13px}.list{max-height:300px}header{padding:14px}h1{font-size:22px}}
-
-.daily{margin-top:20px}.scroll{overflow:auto;max-height:430px}
-table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:12px 20px;border-bottom:1px solid #edf0f3}
-th{background:#f7f9fb;color:#65758a;font-size:13px;font-weight:500;position:sticky;top:0}
-.person{padding:3px 0;color:#08765f;font-weight:600;border:0}
-.person:after{content:' ﹀';font-size:11px}.person[aria-expanded=true]:after{content:' ︿'}
-.away,.brief{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;margin:3px 10px 3px 0;background:#fff2dc;color:#935318}
-.brief{background:#ecf2f7;color:#526682}
-td[colspan]{white-space:normal;color:#65758a;background:#fafcfd}
+*{box-sizing:border-box}
+:root{--ink:#172644;--muted:#64758c;--rule:#e6ecf4;--blue:#285fe0;--soft:#edf3ff;--green:#087e68}
+body{margin:0;background:#f4f7fc;color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;border:1px solid #dce4ef;border-radius:10px;background:white;padding:9px 13px;min-width:0;max-width:100%}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:background .16s,box-shadow .16s,transform .16s;white-space:nowrap;font-weight:500}
+button:hover{background:#f2f6ff}button:active{transform:scale(.97)}button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid #8eb3ff;outline-offset:2px}
+.primary{color:white;background:var(--blue);border-color:transparent;box-shadow:0 3px 7px #2253c324}.primary:hover{background:#174fcf}
+.plain{border:0;background:transparent;color:var(--muted)}.danger{color:#bd3449}
+h1,h2,h3,p{margin:0}h1{font-size:27px;letter-spacing:-.7px}h2{font-size:17px}h3{font-size:15px}
+small,.muted{color:var(--muted);font-size:13px}svg{width:18px;height:18px;flex:none}
+header{background:#fff;border-bottom:1px solid var(--rule)}
+.wrap{max-width:1392px;padding:0 4%;margin:auto}
+.bar,.row,nav,.person,.actions,.tools{display:flex;align-items:center;gap:12px}
+.bar{height:74px;gap:clamp(22px,5vw,75px)}
+.logo{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:750;letter-spacing:-.7px}
+.mark{width:34px;height:34px;background:linear-gradient(145deg,#619dff,#1c51dc);border-radius:11px;display:grid;place-items:center;color:white;box-shadow:0 4px 10px #194fc824}
+.mark svg{width:23px;height:23px}
+nav{gap:6px}nav button{color:#516179;border:0;padding:10px 15px}
+nav button.active,.active{color:var(--blue);background:var(--soft);font-weight:600}
+.push{margin-left:auto}.badge,.state{font-size:12px;display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:4px 10px;white-space:nowrap;font-weight:500;background:#eff2f7;color:#627187}
+.state:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.good{background:#e5f7f1;color:var(--green)}.warm{background:#fff2df;color:#a35b09}.cool{background:var(--soft);color:var(--blue)}
+main.wrap{padding-top:31px;padding-bottom:50px}
+.actions,.tools{flex-wrap:wrap}.actions{margin-bottom:23px}.actions .tools{margin-left:auto}
+.card,.stat{background:white;border:1px solid var(--rule);box-shadow:0 3px 9px #2c497804;border-radius:18px;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.stat{padding:20px 22px;justify-content:space-between;text-align:left;white-space:normal}
+.stat strong{display:block;font-size:33px;line-height:1.2;letter-spacing:-1px;margin-top:8px;font-weight:650}
+.stat:first-child{background:linear-gradient(118deg,#2356da,#4788f7);color:white;border:0;box-shadow:0 6px 16px #2e64d71a}
+.stat:first-child small{color:#edf4ff}.stat:first-child .tile{background:#ffffff24;color:#fff}
+.tile,.avatar{display:inline-grid;place-items:center;flex:none;border-radius:13px;width:46px;height:46px}
+.tile svg{width:23px;height:23px}.avatar{height:36px;width:36px;border-radius:50%;font-weight:600}
+.purple{background:#f1edff;color:#7454bd}.rose{background:#ffedf1;color:#b24c6a}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:20px;align-items:start}
+.pad{padding:21px 23px}.stack{display:grid;gap:16px;min-width:0}
+.tabs{display:flex;gap:5px;flex-wrap:wrap}.tabs button{padding:6px 12px;border:0;font-size:13px}
+.search{display:flex;align-items:center;gap:7px;border:1px solid #dce4ef;border-radius:10px;padding:0 10px;color:var(--muted);margin-left:auto}
+.search input{width:130px;border:0;padding:8px 0;color:var(--ink)}
+table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}
+th,td{font-weight:400;padding:15px 13px;border-top:1px solid #eff2f7}
+th{background:#f8fafd;font-size:12px;color:var(--muted);padding-block:12px}
+td:first-child,th:first-child{padding-left:23px}td:last-child{padding-right:20px;color:#8595ac}
+tbody tr{cursor:pointer}tbody tr:hover{background:#f7faff}
+.person{gap:10px;font-weight:550}.name{max-width:135px;overflow:hidden;text-overflow:ellipsis}
+.scroll{overflow:auto}.rail{width:100%;height:8px;background:#edf1f8;border-radius:4px;position:relative;overflow:hidden}
+.rail i{position:absolute;background:#709bfa;top:0;bottom:0;border-radius:3px}
+.scale{display:grid;grid-template-columns:4fr 4fr 4fr 2fr auto;font-size:10px;min-width:145px;margin-top:3px}.scale span:last-child{text-align:right}
+.feed{position:relative;display:flex;gap:12px;padding:13px 0;align-items:center}
+.feed+.feed{border-top:1px solid #eff3f9}.feed span{overflow-wrap:anywhere}.feed time{font-size:12px;color:var(--muted);margin-left:auto}
+.feed .tile{height:32px;width:32px;border-radius:10px}.feed svg{width:16px;height:16px}
+.empty{text-align:center;padding:46px 16px;color:var(--muted);white-space:normal;line-height:2}
+.divide{border-top:1px solid var(--rule)}.spread{justify-content:space-between}
+.smallbtn{padding:5px 9px;font-size:13px}.wide{width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:16px}
+.shots{display:flex;gap:10px}.shots figure{margin:0;flex:1;text-align:center;min-width:0}
+.shots img,.placeholder{background:#edf2fa;width:100%;height:178px;object-fit:contain;border-radius:12px}
+.placeholder{display:grid;place-items:center;background:linear-gradient(140deg,#eaf2ff,#d6e5fc);color:#678acb}
+.placeholder svg{width:72px;height:72px}figcaption{font-size:12px;color:var(--muted);margin-top:5px}
+.screen{background:#132342;color:#d4e4ff;position:relative;overflow:hidden;border-radius:13px}
+.screen img{display:block;width:100%}.screen .empty{color:inherit;min-height:290px;display:grid;place-content:center}
+#line{position:absolute;background:#54eabb;color:#10354a;font-size:12px;pointer-events:none}
+#line span{background:inherit;white-space:nowrap;padding:3px 7px;border-radius:4px}
+label.field{display:grid;gap:7px;font-size:13px;font-weight:500}input[type=range]{accent-color:var(--blue);padding:0}
+dialog{padding:24px;width:min(440px,93%);border:0;border-radius:20px;color:inherit;box-shadow:0 28px 90px #12203e38;max-height:88dvh}
+dialog::backdrop{background:#10244855;backdrop-filter:blur(4px)}
+#toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);padding:12px 19px;background:#152845;color:white;border-radius:12px;z-index:5;max-width:90%}
+#toast:empty,[hidden]{display:none!important}
+#page{animation:appear .24s ease-out}@keyframes appear{from{opacity:.4;transform:translateY(4px)}}
+@media(max-width:1130px){.layout{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.bar{gap:20px}nav button{padding:9px}.wrap{padding-inline:3%}}
+@media(max-width:780px){.bar{flex-wrap:wrap;height:auto;gap:12px;padding-block:14px 9px}nav{width:100%;order:3;justify-content:space-between;gap:2px}nav button{flex:1;font-size:13px;gap:5px;padding:9px 3px}.stats{grid-template-columns:1fr 1fr;gap:10px}.stat{padding:15px}.stat strong{font-size:27px}.tile{width:36px;height:36px}.wrap{padding-inline:14px}main.wrap{padding-top:20px}.actions{gap:12px;margin-bottom:16px}.actions .tools{margin-left:0;gap:7px}.pad{padding:16px}.search{margin:0;width:100%}.search input{width:100%}.side{grid-template-columns:1fr}.desktop{display:none}.tabs button{padding:6px 9px}td,th{padding:13px 7px;font-size:13px}td:first-child,th:first-child{padding-left:13px}td:last-child{padding-right:11px}.person{gap:6px}.name{max-width:90px}.avatar{width:30px;height:30px}.state{padding:4px 7px}.tools input[type=date]{width:150px}h1{font-size:23px}}
+@media(max-width:450px){nav button svg{display:none}.stat small{font-size:12px}.bar .plain{padding:6px}.tools{gap:7px}.stat{padding:13px}.stat .tile{width:32px;height:32px}.stat svg{width:18px;height:18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<header><i></i><b>门迹</b><span class="muted">智能考勤</span><span class="push" id="clock"></span></header>
-<main><div class="tools" style="padding:0;border:0"><h1>公司考勤</h1><span class="badge" id="mode"></span><button class="push" id="demo">播放过线演示</button><button class="primary" id="connect">连接摄像头</button></div>
-<article class="daily">
-<div class="row"><h2>每日考勤</h2><span id="summary" class="badge"></span>
-<input class="push" id="day" type="date" aria-label="考勤日期">
-<label>长离 ≥ <input id="minutes" type="number" min="1" max="1440" value="30" style="width:86px"> 分钟</label>
-</div>
-<div class="scroll"><table><thead><tr><th>人员</th><th>首次拍到</th><th>首次进门</th><th>离开 → 返回</th><th>当日动态</th></tr></thead><tbody id="report"></tbody></table></div>
-<div class="row"><small id="note">点击姓名展开全部进出。未见返回仅表示缺少进门记录，断流或遮挡都可能漏拍。</small></div>
-</article>
-<article id="reviewBox" style="margin-top:18px" hidden>
-<div class="row"><h2>过线待复核</h2><span class="badge" id="reviewCount"></span>
-<small>仅保留最近 200 条。确认归属后按原时间补记。</small></div>
-<div class="list" id="reviewList"></div></article>
-<section><article><div class="row"><h2>入口画面</h2><small id="reidState"></small><small class="push" id="status"></small></div>
-<div class="screen"><canvas id="scene" width="1000" height="560"></canvas><img id="video" hidden alt="实时画面"><div class="line" id="line"><span id="arrow"></span></div></div>
-<div class="row" id="seen"></div>
-<p class="muted sub">请按人体框底边中心校准门线。转身后可短时延续身份，重叠或未确认的过线请查看待复核。</p>
-<div class="tools"><label>进门方向 <select id="dir"><option value="down">↓ 向下</option><option value="up">↑ 向上</option><option value="right">→ 向右</option><option value="left">← 向左</option></select></label><label>门线 <input type="range" min="10" max="90" value="55" id="pos"><output id="pct"></output></label><label>相似度门槛 <input type="number" min=".35" max=".85" step=".01" value=".52" id="score" style="width:76px"></label><button id="apply">应用</button></div></article>
-<aside><div class="row"><h2 id="heading">进出记录</h2><span class="badge" id="count"></span><button class="push danger" id="clear">清空全部</button></div><p class="muted sub">北京时间 · 最近 200 条 · 数值为余弦相似度</p><div class="list" id="events"></div></aside></section>
-<article style="margin-bottom:18px"><div class="row"><h2>待标注</h2><small id="pendingCount"></small></div><div id="pending" style="display:flex;flex-wrap:wrap;max-height:350px;overflow:auto"></div></article>
-<footer><div class="row"><h2>人员档案</h2><small id="total"></small><button class="push" id="add">＋ 录入照片</button></div><div id="people"></div></footer>
-<p class="muted" style="margin-top:14px" id="hint"></p></main>
-<dialog id="modal"><form id="form"><h2 id="title"></h2><p id="desc" class="muted"></p><input type="password" id="url" autocomplete="off" placeholder="粘贴完整 RTSP 地址"><input id="name" maxlength="24" placeholder="姓名"><input type="file" id="photo" accept="image/jpeg,image/png"><p id="error" style="color:#a63d30"></p><div class="tools"><button type="button" id="cancel">取消</button><button class="primary push" id="save">确定</button></div></form></dialog><div id="msg"></div>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="logo"><span class="mark" aria-hidden="true" id="brand"></span>DoorLog</div>
+<nav id="nav" aria-label="主导航"></nav>
+<div class="row push"><button id="connection" class="plain smallbtn"></button><button class="plain" id="settings" aria-label="偏好设置"></button></div>
+</div></header>
+<main class="wrap"><div id="warning" class="warm" role="status" hidden></div><div id="page"></div></main>
+<dialog id="modal"><form id="form" class="stack"></form></dialog>
+<div id="toast" role="status"></div>
 <script>
-const $=id=>document.getElementById(id), offline=location.origin!=='http://127.0.0.1:8765', ctx=$('scene').getContext('2d')
-let sim=offline,active=false,playing=false,events=[],people=['林晓','陈远'],timer,frameBusy=false,init=false
-const stamp=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'})
-function tick(){$('clock').textContent=stamp()}
-tick();setInterval(tick,1000)
-function toast(s){$('msg').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('msg').textContent='',3500)}
-function element(tag,value,cls=''){let e=document.createElement(tag);e.className=cls;e.textContent=value;return e}
-async function post(path,p={}){
- let form=p instanceof FormData
- let res=await fetch('/'+path,{method:'POST',headers:form?{}:{'Content-Type':'application/json'},body:form?p:JSON.stringify(p)})
- let text=await res.text()
- if(!res.ok)throw Error(res.status===413?'图片请小于 16 MB':text.slice(0,100))
- return text
+'use strict'
+const $=id=>document.getElementById(id)
+const paths={
+ door:'M4 20V4h15v16M9 20V8l10-4v16l-10 2zM13 14h.1',
+ home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ review:'M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6',
+ people:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4a3.5 3.5 0 0 1 0 7M17 14q5 1 5 7',
+ camera:'M3 5h12v14H3zM15 10l6-4v12l-6-4',
+ settings:'M3 7h6m4 0h8M3 17h10m4 0h4M9 4h4v6H9zM13 14h4v6h-4z',
+ search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
+ in:'M4 12h12m-5-5 5 5-5 5M14 3h6v18h-6',
+ out:'M14 12H2m5-5-5 5 5 5M13 3h7v18h-7',
+ clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+ next:'M9 6l6 6-6 6',close:'M6 6l12 12M6 18 18 6',
+ add:'M12 4v16M4 12h16',person:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21q0-7 8-7t8 7',
+ download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5'
 }
-function list(){
- $('events').replaceChildren();$('people').replaceChildren()
- $('count').textContent=events.length+' 条';$('total').textContent=people.length+' 人'
- for(let [name,date,score,kind] of events){
- let row=element('div','','entry'),info=element('div','')
- info.append(element('b',name+(kind==='out'?' · 离开':' · 进入')),element('br',''),element('small',date.slice(0,10)+'　'+(score==null?'补录':Number(score).toFixed(3))))
- row.append(element('span',name[0],'avatar'),info,element('time',date.slice(11)));$('events').append(row)}
- if(!events.length)$('events').append(element('div',sim?'点击「播放过线演示」查看记录':'暂无进出记录','empty'))
- for(let name of people){
- let row=element('div','','entry'),del=element('button','删除','push danger')
- del.onclick=async()=>{if(confirm('删除 '+name+' 的档案？历史记录会保留。')){
- if(sim){people=people.filter(n=>n!==name);list()}else toast(await post('remove',{name}))}}
- row.append(element('span',name[0],'avatar'),element('b',name),del);$('people').append(row)}
- if(!people.length)$('people').append(element('p','连接摄像头即可自动抓拍，也可手动录入','sub muted'))
+const icon=k=>'<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const stamp=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'})
+const today=()=>stamp().slice(0,10)
+const offline=location.origin!=='http://127.0.0.1:8765'
+let demo=offline,view='home',day=today(),follow=true,filter='全部',query='',rows=[],timer,version=0
+let minutes=30,tab='过线复核',lastData='',loading=false,previewBusy=false
+try{minutes=Number(localStorage.getItem('doorMinutes'))||30}catch{}
+const titles={home:'考勤总览',review:'待处理',people:'人员档案',camera:'摄像头'}
+const emptyState=()=>({people:[],pending:[],reviews:[],events:[],seen:[],direction:'down',line:55,threshold:.52,status:'待连接',reid:'未启动',outfits:0})
+let state=emptyState()
+const avatar=n=>'<span class="avatar '+['cool','purple','good','rose','warm'][n.charCodeAt(0)%5]+'">'+esc(Array.from(n)[0])+'</span>'
+const person=n=>'<span class="person">'+avatar(n)+'<span class="name" title="'+esc(n)+'">'+esc(n)+'</span></span>'
+function toast(message){
+ $('toast').textContent=message
+ clearTimeout(timer)
+ timer=setTimeout(()=>$('toast').textContent='',3200)
+}
+function button(label,action,style='',symbol=''){
+ return '<button type="button" class="'+style+'" data-do="'+action+'">'+(symbol?icon(symbol):'')+esc(label)+'</button>'
+}
+function heading(title,tools=''){
+ return '<div class="actions"><h1>'+title+'</h1><div class="tools">'+tools+'</div></div>'
+}
+function blank(message){return '<div class="empty">'+esc(message)+'</div>'}
+function startDemo(){
+ demo=true
+ state=emptyState()
+ const names=['陈思远','林晓','周宁','李然','许知夏','沈嘉','宋子航','叶清','陆瑶','江越','方悦','顾晨']
+ state.people=names
+ const logs=[['09:32','11:53','13:12'],['09:38','12:03','13:18','15:21'],['09:41','11:58','13:24'],['09:44','12:11','13:16','15:51'],['09:46','12:12','13:20'],['09:49','12:23','13:07','14:34','14:45'],['09:53','12:17','13:05'],['09:56','12:08','13:26','14:55'],['09:57','11:59','13:09'],['10:04','12:22','13:11']]
+ logs.forEach((list,i)=>list.forEach((time,j)=>state.events.push([names[i],today()+' '+time+':00',.83,j%2?'out':'in'])))
+ state.reviews=[[1,today()+' 15:43:15','out',names[2],.815,1,null],[2,today()+' 15:57:02','in']]
+ state.pending=[[3,today()+' 15:38:00',3]]
+ state.status='模拟数据'
+ day=today();follow=true
+ refreshDemo()
+}
+function refreshDemo(){
+ state.events.sort((a,b)=>b[1].localeCompare(a[1]))
+ const map=new Map()
+ for(const [name,time,,kind] of [...state.events].reverse()){
+   if(!time.startsWith(day))continue
+   if(!map.has(name))map.set(name,{name,seen:time,first:null,log:[],trips:[]})
+   const r=map.get(name)
+   r.log.push([time,kind])
+   const last=r.trips.at(-1)
+   if(kind==='in'){
+     r.first??=time
+     if(last&&!last.back)last.back=time
+   }else if(last&&!last.back)last.uncertain=true
+   else r.trips.push({left:time,back:null})
+ }
+ rows=[...map.values()]
+ for(const r of rows)for(const t of r.trips){
+   t.minutes=Math.floor((Date.parse((t.back||day+' 16:00:00').replace(' ','T'))-Date.parse(t.left.replace(' ','T')))/60000)
+   t.long=t.minutes>=minutes
+ }
+}
+function status(r){
+ if(!r.log.length)return '仅拍到'
+ if(r.log.at(-1)[1]==='in')return '在内'
+ const t=r.trips.at(-1)
+ if(t?.uncertain)return '待核对'
+ if(t?.back)return '跨日返回'
+ return t?.long?'长离':'外出'
+}
+const isAway=r=>['长离','外出'].includes(status(r))
+const clock=s=>s?(s.slice(0,10)===day?'':s.slice(5,10)+' ')+s.slice(11,16):'—'
+function pill(r){
+ const s=status(r)
+ return '<span class="state '+(s==='在内'?'good':s==='外出'?'cool':s==='仅拍到'?'':'warm')+'">'+s+'</span>'
+}
+function top(){
+ $('nav').innerHTML=Object.entries(titles).map(([key,title])=>button(title+(key==='review'&&tasks()?' '+tasks():''),key,view===key?'active':'',key)).join('')
+ $('connection').innerHTML='<span class="state '+(demo?'cool':state.live?'good':'')+'">'+esc(demo?'演示模式':state.live?'摄像头在线':state.active?'连接中':'未连接')+'</span>'
+}
+function tasks(){return state.reviews.length+state.pending.length}
+function stat(label,value,symbol,color,action){
+ return '<button class="stat" data-do="'+action+'"><span><small>'+label+'</small><strong>'+value+'</strong></span><span class="tile '+color+'">'+icon(symbol)+'</span></button>'
+}
+const filters=['全部','在内','外出','长离','已进门']
+function searchBox(){return '<label class="search">'+icon('search')+'<input id="query" type="search" aria-label="搜索姓名" placeholder="搜索姓名" value="'+esc(query)+'"></label>'}
+function overview(){
+ return heading('考勤总览','<input type="date" id="day" aria-label="考勤日期" value="'+day+'" max="'+today()+'">'+(day!==today()?button('今天','today'):'')+button('导出','export','','download'))+
+ '<div class="stats" id="stats"></div><div class="layout"><article class="card"><div class="pad stack"><div class="tools"><h2>人员动态</h2>'+searchBox()+'</div><div class="tabs" id="filters"></div></div><div id="table" class="scroll"></div><div class="pad muted divide" id="foot"></div></article><aside class="stack side"><article class="card pad stack" id="tasks"></article><article class="card pad"><div class="row spread"><h2>最近进出</h2>'+button('全部','history','plain smallbtn')+'</div><div id="feed"></div></article></aside></div>'
+}
+function timeline(r){
+ let html='',start=null
+ const percent=time=>Math.max(0,Math.min(100,((+time.slice(11,13)-8)*60+Number(time.slice(14,16)))/8.4))
+ function bar(a,b){return '<i style="left:'+a+'%;width:'+Math.max(0,b-a)+'%"></i>'}
+ for(const [time,kind] of r.log){
+   if(kind==='in')start??=percent(time)
+   else if(start!==null){html+=bar(start,percent(time));start=null}
+ }
+ if(start!==null)html+=bar(start,day!==today()?percent(r.log.at(-1)[0]):percent(demo?day+' 16:00':stamp()))
+ return '<div class="rail">'+html+'</div>'
+}
+function filtered(){
+ return rows.filter(r=>{
+   if(!r.name.includes(query))return false
+   if(filter==='已进门')return Boolean(r.first)
+   if(filter==='外出')return isAway(r)
+   return filter==='全部'||status(r)===filter
+ })
+}
+function renderTable(){
+ $('filters').innerHTML=filters.map((f,i)=>button(f,'filter:'+i,f===filter?'active':'')).join('')
+ const result=filtered()
+ $('table').innerHTML=result.length?'<table><thead><tr><th>姓名</th><th>首次进门</th><th class="desktop">在场时段<div class="scale"><span>08</span><span>12</span><span>16</span><span>20</span><span>22</span></div></th><th class="desktop">最近进出</th><th>状态</th><th></th></tr></thead><tbody>'+result.map(r=>{
+ const last=r.log.at(-1)
+ return '<tr data-do="detail:'+rows.indexOf(r)+'" tabindex="0" role="button"><td>'+person(r.name)+'</td><td>'+clock(r.first)+'</td><td class="desktop">'+timeline(r)+'</td><td class="desktop">'+(last?clock(last[0])+(last[1]==='in'?' 进':' 出'):'—')+'</td><td>'+pill(r)+'</td><td>'+icon('next')+'</td></tr>'
+ }).join('')+'</tbody></table>':blank(query||filter!=='全部'?'没有匹配的记录':demo?'该日没有模拟记录':state.active?'等待人员进出':'该日暂无记录，可在摄像头页连接设备')
+ $('foot').textContent='共 '+result.length+' 人 · '+(demo?'模拟时间 16:00':'北京时间')+' · 按最后过线方向推断状态，点击人员查看详情'
+}
+function feed(events){
+ return events.map(([name,time,,kind])=>'<div class="feed"><span class="tile '+(kind==='in'?'good':'cool')+'">'+icon(kind)+'</span><span>'+esc(name)+'<br><small>'+(kind==='in'?'进入':'离开')+'</small></span><time>'+esc(time.slice(11))+'</time></div>').join('')||blank('暂无进出记录')
+}
+function dayEvents(){return rows.flatMap(r=>r.log.map(([time,kind])=>[r.name,time,null,kind])).sort((a,b)=>b[1].localeCompare(a[1]))}
+function dashboard(){
+ $('stats').innerHTML=stat('当日进门',rows.filter(r=>r.first).length,'people','cool','filter:4')+stat('在内',rows.filter(r=>status(r)==='在内').length,'in','good','filter:1')+stat('外出（含长离）',rows.filter(isAway).length,'out','cool','filter:2')+stat('长离 ≥ '+minutes+' 分钟',rows.filter(r=>status(r)==='长离').length,'clock','warm','filter:3')
+ $('tasks').innerHTML='<div class="row spread"><h2>待处理</h2><span class="badge warm">'+tasks()+' 项</span></div><div class="row spread"><span>过线复核</span><b>'+state.reviews.length+'</b></div><div class="row spread"><span>新面孔</span><b>'+state.pending.length+'</b></div>'+button(tasks()?'去处理':'查看记录','review','primary wide','review')
+ $('feed').innerHTML=feed(dayEvents().slice(0,6))
+ renderTable()
+}
+function shot(url,title){
+ return '<figure>'+(demo?'<div class="placeholder">'+icon('person')+'</div>':'<img loading="lazy" src="'+url+'" alt="'+title+'">')+'<figcaption>'+(demo?'模拟 · ':'')+title+'</figcaption></figure>'
+}
+function reviewPage(){
+ const pending=tab==='新面孔'
+ const body=pending?state.pending.map(([id,date])=>'<article class="card pad stack"><div class="shots">'+shot('/portrait/'+id,'新面孔 #'+id)+'</div><small>首次拍到 '+esc(date)+'</small><div class="row">'+button('填写姓名建档','tag:'+id,'primary')+button('移除','discard:'+id,'plain')+'</div></article>'):
+ state.reviews.map(([id,date,kind,name,score,sample,returned])=>'<article class="card pad stack"><div class="row spread"><h3>'+(kind==='in'?'进入':'离开')+'</h3><small>'+esc(date)+'</small></div><div class="shots">'+shot('/review/'+id,'过线抓拍')+(sample?shot('/outfit/'+sample,'当日参考'):'')+'</div><div>'+(name?'<b>候选 · '+esc(name)+'</b>　<small>相似度 '+Number(score).toFixed(3)+'</small><p class="muted">'+(returned?'后续进门 '+esc(returned.slice(11)):'暂无后续进门记录')+'</p>':'暂无可靠候选')+'</div><div class="row">'+button('确认归属','assign:'+id,'primary')+button('忽略','ignore:'+id,'plain')+'</div></article>')
+ return heading('待处理')+'<div class="tabs" style="margin-bottom:18px">'+button('过线复核 '+state.reviews.length,'reviewTab',!pending?'active':'')+button('新面孔 '+state.pending.length,'pendingTab',pending?'active':'')+'</div>'+(body.length?'<div class="grid">'+body.join('')+'</div>':'<article class="card">'+blank(pending?'没有待建档的新面孔':'过线记录已全部处理')+'</article>')
+}
+function peopleList(){
+ $('peopleList').innerHTML=state.people.map((name,i)=>name.includes(query)?'<article class="card pad row spread">'+person(name)+button('移除','remove:'+i,'plain smallbtn danger')+'</article>':'').join('')||blank(query?'未找到匹配人员':'暂无档案，可手动录入或给新面孔打标')
+}
+function cameraPage(){
+ return heading('入口摄像头',button('进出演示','play')+button(demo?'打开实机说明':state.active?'断开连接':'连接摄像头','connect','primary','camera'))+
+ '<div class="layout"><article class="card pad stack"><div class="row spread"><h2>入口画面</h2><small id="live"></small></div><div class="screen"><div id="noVideo" class="empty"></div><img id="frame" hidden alt="入口实时画面"><canvas id="scene" width="900" height="510" style="display:block;width:100%" hidden></canvas><div id="line"><span></span></div></div><div id="seen" class="muted"></div></article><aside class="card pad stack"><h2>门线设置</h2><label class="field">进门方向<select id="direction"><option value="down">↓ 向下</option><option value="up">↑ 向上</option><option value="left">← 向左</option><option value="right">→ 向右</option></select></label><label class="field">门线位置 <output id="pct"></output><input type="range" id="position" min="10" max="90"></label><small>以人体框底边中心为准，门线两侧都要能拍到完整的人。调整后点击应用生效。</small><label class="field">人脸相似度门槛<input id="threshold" type="number" min=".35" max=".85" step=".01"></label>'+button('应用设置','apply','primary')+'<p class="muted" id="model"></p></aside></div>'
 }
 function line(){
- let d=$('dir').value,p=$('pos').value+'%',v=['left','right'].includes(d)
- $('line').style.cssText=v?'top:0;height:100%;width:2px;left:'+p:'left:0;width:100%;height:2px;top:'+p
- $('pct').textContent=p;$('arrow').textContent='进门 '+$('dir').selectedOptions[0].text
+ const d=$('direction').value,p=$('position').value+'%'
+ $('pct').textContent=p
+ $('line').style.cssText=['left','right'].includes(d)?'left:'+p+';height:100%;top:0;width:2px':'top:'+p+';width:100%;left:0;height:2px'
+ $('line').firstElementChild.textContent=$('direction').selectedOptions[0].text
 }
-function draw(t=0){
- ctx.fillStyle='#132635';ctx.fillRect(0,0,1000,560)
- ctx.strokeStyle='#213949';ctx.lineWidth=1
- for(let x=0;x<1000;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,560);ctx.stroke()}
- for(let y=0;y<560;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1000,y);ctx.stroke()}
- ctx.fillStyle='#a1b7c9';ctx.font='22px sans-serif';ctx.textAlign='left'
- ctx.fillText(sim?'模拟轨迹  /  俯视示意':'等待摄像头连接',32,46)
- if(!sim)return
- let d=$('dir').value,v=['left','right'].includes(d),sign=['left','up'].includes(d)?-1:1,p=+$('pos').value/100
- let a=p+sign*(t-.5)*Math.min(.68,1.55*Math.min(p,1-p))
- ctx.fillStyle='#547183'
- for(let s of [0,.68])ctx.fillRect(v?p*1000-7:s*1000,v?s*560:p*560-7,v?14:320,v?180:14)
- function dot(x,y,label,color){
- ctx.beginPath();ctx.arc(x,y,27,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()
- ctx.textAlign='center';ctx.fillStyle='white';ctx.fillText(label,x,y>470?y-41:y+57)}
- dot(v?a*1000:500,v?280:a*560,'新面孔','#14ad8d')
- let b=p-sign*Math.min(.23,sign===1?p*.55:(1-p)*.55)
- dot(v?b*1000:120+t*750,v?90+t*370:b*560,'路过','#6788ae')
+let animation=0
+function play(){
+ const canvas=$('scene'),ctx=canvas.getContext('2d')
+ canvas.hidden=false;$('noVideo').hidden=true
+ const start=performance.now()
+ cancelAnimationFrame(animation)
+ function step(now){
+   const t=Math.min(1,(now-start)/5000)
+   const d=$('direction').value,vertical=['up','down'].includes(d)
+   const p=+$('position').value/100
+   const offset=(.5-Math.cos(2*Math.PI*t)*.5)
+   const pos=['up','left'].includes(d)?1-offset:offset
+   const inside=['up','left'].includes(d)?pos<p:pos>p
+   ctx.fillStyle='#132342';ctx.fillRect(0,0,900,510)
+   ctx.strokeStyle='#253959'
+   for(let i=0;i<900;i+=45){ctx.strokeRect(i,0,45,510);ctx.strokeRect(0,i,900,45)}
+   ctx.fillStyle=inside?'#68ebc6':'#91baff'
+   ctx.beginPath();ctx.arc(vertical?450:pos*900,vertical?pos*510:255,23,0,Math.PI*2);ctx.fill()
+   ctx.font='20px sans-serif';ctx.fillText('模拟轨迹  /  '+(inside?'门内':'门外'),26,42)
+   if(t<1)animation=requestAnimationFrame(step)
+ }
+ animation=requestAnimationFrame(step)
 }
-let pendingKey='', sampleId=1
-function renderPending(rows){
- const key=JSON.stringify([sim,rows])
- if(key===pendingKey)return
- pendingKey=key
- $('pendingCount').textContent=rows.length+' 人'
- $('pending').replaceChildren()
- if(!rows.length)$('pending').append(element('p','暂无待标注人员。新面孔匹配满 3 帧后会出现在这里。','sub muted'))
- for(const [id,date] of rows){
-   const row=element('div','','entry'),tag=element('button','打标建档','primary'),remove=element('button','移除','danger')
-   const pic=element(sim?'span':'img',sim?'？':'','avatar')
-   pic.style.cssText='width:66px;height:74px;border-radius:10px;object-fit:cover'
-   if(!sim)pic.src='/portrait/'+id
-   const info=element('div','')
-   info.append(element('b','待标注 #'+id),element('br',''),element('small',date))
-   tag.onclick=async()=>{
-     const name=prompt('为 #'+id+' 填写姓名，建档后自动关联该组进门记录')?.trim()
-     if(!name)return
-     if(sim){
-       if(people.includes(name)||name.length>24)return toast('姓名重复或过长')
-       people.unshift(name)
-       for(const event of events)if(event[0]==='待标注 #'+id)event[0]=name
-       renderPending([]);list()
-     }else toast(await post('tag',{id,name}))
+function cameraStatus(){
+ $('live').textContent=state.status
+ $('model').textContent=demo?'演示模式 · 使用虚拟轨迹':state.reid+' · 今日穿着档案 '+state.outfits+' 人'
+ $('seen').textContent=state.seen.map((v,i)=>(i+1)+' · '+v).join('　')|| (demo?'模拟轨迹不会写入考勤':'暂无正在追踪的人员')
+ const frame=$('frame')
+ if(!demo){
+   $('noVideo').textContent=state.active?state.status:'连接摄像头后，实时画面将在这里显示'
+   $('noVideo').hidden=state.live||!$('scene').hidden
+   if(!state.live)frame.hidden=true
+   if(state.live&&!previewBusy){
+     $('scene').hidden=true
+     previewBusy=true
+     frame.onload=()=>{previewBusy=false;frame.hidden=!state.live}
+     frame.onerror=()=>{previewBusy=false;frame.hidden=true}
+     frame.src='/frame?t='+Date.now()
    }
-   remove.onclick=async()=>{
-     if(!confirm('移除这组抓拍及未关联的进门记录？'))return
-     if(sim){events=events.filter(e=>e[0]!=='待标注 #'+id);renderPending([]);list()}
-     else toast(await post('discard',{id}))
-   }
-   row.append(pic,info,tag,remove);$('pending').append(row)
  }
 }
-window.onunhandledrejection=e=>toast(e.reason.message)
-const dayInput=$('day'), limitInput=$('minutes')
-dayInput.value=stamp().slice(0,10)
-let followToday=true, reportKey='', requestId=0
-try{limitInput.value=localStorage.getItem('doorMinutes')||30}catch{}
-function sampleRows(day,limit){
- const at=time=>day+' '+time+':00'
- return [
- {name:'林晓',seen:at('09:47'),first:at('09:48'),
- trips:[{left:at('12:00'),back:at('13:20'),minutes:80,long:80>=limit}],
- log:[[at('09:48'),'in'],[at('12:00'),'out'],[at('13:20'),'in']]},
- {name:'陈远',seen:at('09:55'),first:at('09:55'),
- trips:[{left:at('15:05'),back:null,minutes:55,long:55>=limit}],
- log:[[at('09:55'),'in'],[at('15:05'),'out']]},
- {name:'周宁',seen:at('10:02'),first:null,trips:[],log:[]}]
-}
-function renderDay(rows,day){
- const key=JSON.stringify([sim,day,rows])
- if(key===reportKey)return
- reportKey=key
- $('summary').textContent=(sim?'示例 · 16:00 · ':'')+rows.filter(r=>r.first).length+' 人进门'
- const tbody=$('report')
- const expanded=new Set([...tbody.querySelectorAll('[aria-expanded=true]')].map(b=>b.textContent))
- tbody.replaceChildren()
- const clock=s=>s?(s.slice(0,10)===day?'':s.slice(5,10)+' ')+s.slice(11):'—'
- for(const r of rows){
-   const tr=element('tr',''), details=element('tr',''), text=element('td','')
-   const toggle=element('button',r.name,'person')
-   details.hidden=!expanded.has(r.name)
-   toggle.setAttribute('aria-expanded',String(!details.hidden))
-   toggle.onclick=()=>{details.hidden=!details.hidden;toggle.setAttribute('aria-expanded',String(!details.hidden))}
-   text.colSpan=5
-   text.textContent=r.log.map(([time,kind])=>clock(time)+(kind==='in'?' 进入':' 离开')).join('　 · 　')||'仅在画面出现，未确认过线'
-   details.append(text)
-   const person=element('td',''), timeline=element('td','')
-   person.append(toggle)
-   for(const trip of r.trips){
-     const overnight=trip.back&&trip.back.slice(0,10)!==day
-     const label=trip.uncertain?'待复核':overnight?'跨日':trip.long?'长离':trip.back?'短时':'待返回'
-     const duration=trip.uncertain||overnight?'':trip.back?' · '+trip.minutes+' 分钟':day===stamp().slice(0,10)?' · 已过 '+trip.minutes+' 分钟':''
-     const line=element('div',clock(trip.left)+' → '+(trip.back?clock(trip.back):'未见返回')+duration)
-     line.prepend(element('span',label,trip.long||trip.uncertain?'away':'brief'))
-     timeline.append(line)
-   }
-   if(!r.trips.length)timeline.textContent='—'
-   const latest=r.log[r.log.length-1]
-   let status='仅拍到'
-   if(latest)status=latest[1]==='in'?'已进门':'已出门'
-   if(r.trips.length&&latest?.[1]==='in')status='已返回'
-   if(r.trips.some(t=>t.back&&t.back.slice(0,10)!==day))status='跨日返回'
-   tr.append(person,element('td',clock(r.seen)),element('td',clock(r.first)),timeline,element('td',status))
-   tbody.append(tr,details)
+function render(){
+ cancelAnimationFrame(animation)
+ previewBusy=false
+ top()
+ const page=$('page')
+ if(view==='home'){page.innerHTML=overview();dashboard()}
+ if(view==='review')page.innerHTML=reviewPage()
+ if(view==='people'){
+   page.innerHTML=heading('人员档案',searchBox()+button('录入照片','enroll','primary','add'))+'<div class="grid" id="peopleList"></div>'
+   peopleList()
  }
- if(!rows.length){
-   const row=element('tr',''), cell=element('td','当天暂无识别记录','empty')
-   cell.colSpan=5;row.append(cell);tbody.append(row)
+ if(view==='camera'){
+   page.innerHTML=cameraPage()
+   $('direction').value=state.direction;$('position').value=state.line;$('threshold').value=state.threshold
+   line();cameraStatus()
+   if(demo)play()
  }
 }
-async function refreshDay(){
- if(followToday)dayInput.value=stamp().slice(0,10)
- const day=dayInput.value,limit=Number(limitInput.value)
- const id=++requestId
- if(!day||!limitInput.checkValidity()||!limit)return
- if(sim){renderDay(sampleRows(day,limit),day);return}
+function go(next){
+ view=next;query='';filter='全部'
+ if(next==='review')tab=state.reviews.length||!state.pending.length?'过线复核':'新面孔'
+ render();window.scrollTo(0,0)
+}
+async function post(route,payload){
+ const file=payload instanceof FormData
+ const response=await fetch('/'+route,{method:'POST',headers:file?{}:{'Content-Type':'application/json'},body:file?payload:JSON.stringify(payload)})
+ const message=await response.text()
+ if(!response.ok)throw Error(response.status===413?'照片请小于 16 MB':message.startsWith('<')?'请求失败，请重试':message)
+ return message
+}
+async function sync(force=false){
+ if(demo)return
+ const token=++version
+ const requestedDay=day
  try{
-   const res=await fetch('/attendance?day='+day+'&minutes='+limit)
-   if(!res.ok)throw Error()
-   const data=await res.json()
-   if(id===requestId&&!sim)renderDay(data.rows,day)
- }catch{
-   if(id===requestId){
-     reportKey=''
-     $('report').replaceChildren()
-     $('summary').textContent='考勤加载失败，正在重试'
+   const [s,a]=await Promise.all(['/state','/attendance?day='+day+'&minutes='+minutes].map(async url=>{
+     const response=await fetch(url,{signal:AbortSignal.timeout(8000)})
+     if(!response.ok)throw Error()
+     return response.json()
+   }))
+   if(token!==version||demo||requestedDay!==day)return
+   $('warning').hidden=true
+   const changed=state.active!==s.active||(!lastData&&view==='camera')
+   state=s;rows=a.rows
+   const key=JSON.stringify([state.reviews,state.pending,state.people,rows,state.status,day,stamp().slice(0,16)])
+   if(force||changed)render()
+   else if(key!==lastData){
+     top()
+     if(view==='home')dashboard()
+     if(view==='people')peopleList()
+     if(view==='review')$('page').innerHTML=reviewPage()
    }
+   lastData=key
+   if(view==='camera')cameraStatus()
+ }catch(error){
+   if(token!==version||demo)return
+   $('warning').hidden=false
+   $('warning').textContent='本机服务未响应，显示的是上次数据。正在重连…'
+   if($('frame'))$('frame').hidden=true
  }
 }
-dayInput.onchange=()=>{followToday=dayInput.value===stamp().slice(0,10);refreshDay()}
-limitInput.onchange=()=>{
- if(!limitInput.value||!limitInput.checkValidity()){limitInput.value=30;toast('长离阈值为 1 至 1440 分钟')}
- try{localStorage.setItem('doorMinutes',limitInput.value)}catch{}
- refreshDay()
+async function refresh(){
+ if(demo){refreshDemo();render()}else await sync(true)
 }
-setInterval(()=>{if(!sim)refreshDay()},4000)
-
-function mode(){
- $('reidState').textContent=sim?'模拟画面，不执行人体比对':''
- $('reviewBox').hidden=true
- refreshDay()
- renderPending([])
- $('mode').textContent=sim?'模拟演示':'本机服务';$('heading').textContent=sim?'模拟进出记录':'进出记录'
- $('hint').textContent=sim?'演示使用虚拟轨迹和示例分数，照片仅预览，刷新后清空。实机识别请运行 start.command。':'抓拍和人脸特征保存在本机 local 文件夹。请仅录入已获授权的人员。'
- $('connect').textContent=active?'断开摄像头':sim&&!offline?'返回实机':'连接摄像头'
- $('demo').disabled=active||playing
- if(sim){$('status').textContent='离线示意';$('seen').textContent='绿色轨迹进入，蓝色轨迹路过';$('video').hidden=true;$('scene').hidden=false}
- line();draw();list()
-}
-$('demo').onclick=()=>{
- if(!sim){sim=true;events=[];people=['林晓','陈远']}else{events=events.filter(e=>!e[0].startsWith('待标注 #'))}
- playing=true;mode();sampleId++;let start=performance.now(),logged=false
- function step(now){let t=Math.min(1,(now-start)/3400);draw(t)
- if(t>.7&&!logged){const date=stamp();renderPending([[sampleId,date]]);events.unshift(['待标注 #'+sampleId,date,null]);events=events.slice(0,200);list();logged=true}
- if(t<1)requestAnimationFrame(step);else{playing=false;$('demo').disabled=false}}
- requestAnimationFrame(step)
-}
-$('pos').oninput=$('dir').onchange=()=>{line();if(sim)draw()}
-$('apply').onclick=async()=>{if(sim)return toast('模拟门线已更新');toast(await post('settings',{direction:$('dir').value,line:+$('pos').value,threshold:+$('score').value}))}
-$('clear').onclick=async()=>{if(confirm('清空所有日期的进出、首次出现、穿着档案和待复核截图？')){if(!sim)await post('clear');events=[];list();refreshDay()}}
-function openForm(cam){
- $('form').reset();$('url').hidden=!cam;$('photo').hidden=$('name').hidden=cam
- $('url').required=cam;$('photo').required=$('name').required=!cam
- $('title').textContent=cam?'连接入口摄像头':'录入人员'
- $('desc').textContent=cam?'粘贴 192.168.1.10 的完整地址。连接信息仅在运行期间使用。':sim?'仅模拟录入，选择照片后可预览。':'使用单人正脸 JPG 或 PNG。首次使用需联网下载模型。'
- $('error').textContent='';$('modal').showModal()
-}
-$('add').onclick=()=>openForm(false)
-$('photo').onchange=()=>{let file=$('photo').files[0];if(file){let img=document.createElement('img');img.style.cssText='max-height:160px;max-width:100%';img.src=URL.createObjectURL(file);img.onload=()=>URL.revokeObjectURL(img.src);$('desc').replaceChildren(img)}}
-$('cancel').onclick=()=>$('modal').close()
-$('connect').onclick=async()=>{
- if(playing)return
- if(offline)return toast('请解压完整版，运行 start.command 后连接摄像头')
- if(sim){sim=false;people=[];events=[];init=false;mode();return}
- if(active){await post('camera',{url:''});return}
- openForm(true)
-}
-$('form').onsubmit=async e=>{
- e.preventDefault();$('save').disabled=true;$('error').textContent='处理中…'
- try{
- if(!$('url').hidden){await post('camera',{url:$('url').value});$('url').value=''}
- else{let name=$('name').value.trim();if(!name||people.includes(name))throw Error('请填写不同的有效姓名')
- if(sim){people.unshift(name);list()}else{let data=new FormData();data.append('name',name);data.append('photo',$('photo').files[0]);toast(await post('enroll',data))}}
- $('modal').close()
- }catch(err){$('error').textContent=err.message}finally{$('save').disabled=false}
-}
-let reviewKey=''
-function renderReviews(rows,names){
- $('reviewBox').hidden=sim||!rows.length
- const key=JSON.stringify([rows,names])
- if(key===reviewKey)return
- reviewKey=key
- $('reviewCount').textContent=rows.length+' 条'
- const list=$('reviewList')
- const selected=new Map([...list.querySelectorAll('select')].map(e=>[e.dataset.id,e.value]))
- list.replaceChildren()
- for(const [id,date,kind,suggestion,similarity,sample,returned] of rows){
-   const row=element('div','','row')
-   const image=element('img','')
-   image.src='/review/'+id
-   image.alt='过线时的人体抓拍'
-   image.loading='lazy'
-   image.style.cssText='max-width:145px;max-height:160px;border-radius:10px'
-   const select=element('select','')
-   select.setAttribute('aria-label','为 '+date+' 的记录选择人员')
-   select.dataset.id=String(id)
-   select.append(new Option('选择人员',''))
-   for(const name of names)select.append(new Option(name,name))
-   select.value=selected.get(String(id))||''
-   const save=element('button','确认补记','primary')
-   const skip=element('button','忽略','danger')
-   async function resolve(name){
-     save.disabled=skip.disabled=true
-     try{
-       toast(await post('review',{id,name}))
-       row.remove()
-       refreshDay()
-     }finally{save.disabled=skip.disabled=false}
-   }
-   save.onclick=()=>select.value?resolve(select.value):toast('请先选择已建档人员')
-   skip.onclick=()=>{if(confirm('忽略这条过线并移除截图？'))resolve(null)}
-   const evidence=element('div','')
-   evidence.style.cssText='flex:1;min-width:215px'
-   evidence.append(element('b',(kind==='in'?'进入':'离开')+' · '+date))
-   const shot=element('div','')
-   shot.append(image,element('div','过线抓拍','muted'))
-   row.append(shot)
-   if(suggestion){
-     if(sample){
-       const ref=element('div','')
-       const photo=element('img','')
-       photo.src='/outfit/'+sample
-       photo.alt='当日服装参考'
-       photo.loading='lazy'
-       photo.style.cssText=image.style.cssText
-       ref.append(photo,element('div','当日参考','muted'))
-       row.append(ref)
-     }
-     evidence.append(element('div','候选人 '+suggestion+' · 人体相似度 '+Number(similarity).toFixed(3)))
-     evidence.append(element('div',returned?'后续识别到进门 '+returned.slice(11):'当日暂无后续识别进门记录','muted'))
-     const use=element('button','选择 '+suggestion)
-     use.onclick=()=>{select.value=suggestion}
-     evidence.append(use)
-   }else{
-     evidence.append(element('div','暂无可靠候选','muted'))
-   }
-   row.append(evidence,select,save,skip)
-   list.append(row)
- }
-}
-let previous=''
 async function poll(){
- if(!sim)try{
- let s=await (await fetch('/state')).json()
- if(sim)return
- if(!init){$('pos').value=s.line;$('dir').value=s.direction;$('score').value=s.threshold;line();init=true;previous=''}
- renderReviews(s.reviews,s.people);renderPending(s.pending);active=s.active;$('connect').textContent=active?'断开摄像头':'连接摄像头';$('demo').disabled=active
- $('reidState').textContent=s.reid+' · 今日穿着档案 '+s.outfits+' 人'
- $('status').textContent=s.status;$('seen').textContent=s.seen.map((x,i)=>(i+1)+' · '+x).join('　')||'当前未跟踪到人体'
- let key=JSON.stringify([s.events,s.people]);if(key!==previous){events=s.events;people=s.people;list();previous=key}
- $('scene').hidden=s.live;$('video').hidden=!s.live
- if(s.live&&!frameBusy){frameBusy=true;$('video').onload=$('video').onerror=()=>frameBusy=false;$('video').src='/frame?'+Date.now()}
- }catch{$('status').textContent='本机服务已断开';$('video').hidden=true;$('scene').hidden=false}
-
+ if(follow&&today()!==day){day=today();rows=[];await refresh()}
+ else if(!demo&&!loading)await sync()
+ setTimeout(poll,view==='camera'&&state.live?250:3000)
 }
-mode();if(!offline){(async function loop(){await poll();setTimeout(loop,180)})()}
-</script></html>
+function modal(title,body,save,submit='保存'){
+ const form=$('form')
+ form.innerHTML='<div class="row spread"><h2 id="modalTitle">'+esc(title)+'</h2>'+button('','close','plain smallbtn','close')+'</div>'+body+'<div role="alert" class="danger" id="error"></div>'+(save?'<button class="primary" type="submit">'+esc(submit)+'</button>':'')
+ form.querySelector('[data-do=close]').setAttribute('aria-label','关闭')
+ form.onsubmit=async e=>{
+   e.preventDefault()
+   if(loading||!save)return
+   loading=true
+   const btn=form.querySelector('[type=submit]')
+   btn.disabled=true;btn.textContent='处理中…'
+   try{
+     const message=await save(new FormData(form))
+     $('modal').close()
+     await refresh()
+     toast(message||'已保存')
+   }catch(error){$('error').textContent=error.message}
+   finally{loading=false;btn.disabled=false;btn.textContent=submit}
+ }
+ if(!$('modal').open)$('modal').showModal()
+}
+$('modal').setAttribute('aria-labelledby','modalTitle')
+$('modal').oncancel=e=>{if(loading)e.preventDefault()}
+function details(r){
+ const trips=r.trips.map(t=>'<div class="feed"><span>'+clock(t.left)+' → '+(t.back?clock(t.back):'未见返回')+'</span><span class="badge push '+(t.long?'warm':'')+'">'+(t.uncertain?'待复核':t.back?t.minutes+' 分钟':t.long?'长离':'外出')+'</span></div>').join('')
+ modal(r.name+' · '+day,'<div class="row spread">'+pill(r)+'<small>首次拍到 '+clock(r.seen)+' · 首次进门 '+clock(r.first)+'</small></div>'+(trips?'<div><h3>离开与返回</h3>'+trips+'</div>':'')+'<div><h3>全部进出</h3>'+feed(r.log.map(([time,kind])=>[r.name,time,null,kind]))+'</div><small>遮挡或断流可能漏记，未见返回无法证明持续离岗。</small>')
+}
+function settings(){
+ modal('偏好设置','<label class="field">长离提醒（分钟）<input name="minutes" type="number" value="'+minutes+'" min="1" max="1440" required></label><small>达到设定时长后标为长离。设置保存在当前浏览器。</small>'+button(demo?'退出演示，返回本机':'体验模拟数据','switch')+button('清空考勤记录','clear','danger'),data=>{
+   minutes=Number(data.get('minutes'))
+   try{localStorage.setItem('doorMinutes',minutes)}catch{}
+   return '提醒已更新'
+ })
+ if(offline)$('form').querySelector('[data-do=switch]').remove()
+}
+function enroll(id){
+ const pending=state.pending.find(r=>r[0]===id)
+ const input='<label class="field">人员姓名<input required maxlength="24" name="name" autocomplete="off" placeholder="输入姓名"></label>'
+ const photo='<label class="field">单人正脸照片<input type="file" name="photo" required accept="image/jpeg,image/png"></label><img hidden id="preview" style="max-width:100%;max-height:210px;margin:auto" alt="照片预览">'
+ modal(pending?'新面孔建档':'录入人员',(pending?'<div class="shots">'+shot('/portrait/'+id,'首次出现 '+pending[1])+'</div>':photo)+input+'<small>'+(demo?'仅模拟建档，刷新后重置。':pending?'保存后会关联这组人脸此前的进出记录。':'首次录入需要联网下载模型。')+'</small>',async data=>{
+   const name=data.get('name').trim()
+   if(!name||name==='未确认'||state.people.includes(name))throw Error('请填写有效且未使用的姓名')
+   if(!demo)return pending?post('tag',{id,name}):post('enroll',data)
+   state.people.push(name)
+   if(pending){
+     state.pending=state.pending.filter(r=>r[0]!==id)
+     state.events.push([name,pending[1],null,'in'])
+   }
+   return '已建档'
+ },'保存档案')
+ if(!pending)$('form').elements.photo.onchange=e=>{
+   const file=e.target.files[0]
+   if(!file)return
+   const img=$('preview')
+   img.onload=()=>URL.revokeObjectURL(img.src)
+   img.src=URL.createObjectURL(file);img.hidden=false
+ }
+}
+function assign(id){
+ const item=state.reviews.find(r=>r[0]===id)
+ if(!item)return
+ const [,date,kind,name,,sample]=item
+ if(!state.people.length)return toast('请先在人员档案中录入人员')
+ const options=state.people.map(n=>'<option>'+esc(n)+'</option>').join('')
+ modal('确认'+(kind==='in'?'进门':'离开')+'人员','<div class="shots">'+shot('/review/'+id,date)+(sample?shot('/outfit/'+sample,'当日参考'):'')+'</div><label class="field">归属人员<select required name="name"><option value="">请选择人员</option>'+options+'</select></label>'+(name?button('选用候选人 · '+name,'suggest:'+id,'cool'):''),data=>{
+   const owner=data.get('name')
+   if(!demo)return post('review',{id,name:owner})
+   state.events.push([owner,date,null,kind])
+   state.reviews=state.reviews.filter(r=>r[0]!==id)
+   return '已按原时间补记'
+ },'确认补记')
+}
+function confirmAction(action,id){
+ const name=state.people[id]
+ const messages={remove:'移除 '+name+' 的人脸和穿着档案？已有考勤记录会保留。',discard:'移除这组抓拍及未关联的进出记录？',ignore:'忽略该事件并移除过线截图？',clear:'清空所有日期的进出、首次出现、穿着档案和待复核截图？此操作无法撤销。'}
+ modal('请确认','<p>'+esc(messages[action])+'</p>',()=>{
+   if(!demo){
+     if(action==='ignore')return post('review',{id,name:null})
+     return post(action,action==='remove'?{name}:{id})
+   }
+   if(action==='remove'){
+     state.people=state.people.filter(n=>n!==name)
+     state.reviews=state.reviews.map(item=>item[3]===name?item.slice(0,3):item)
+   }
+   if(action==='discard')state.pending=state.pending.filter(r=>r[0]!==id)
+   if(action==='ignore')state.reviews=state.reviews.filter(r=>r[0]!==id)
+   if(action==='clear'){state.events=[];state.reviews=[]}
+   return '操作完成'
+ },'确认')
+}
+function exportDay(){
+ const data=[['日期','姓名','首次拍到','首次进门','状态','离开','返回','已确认离开分钟','备注']]
+ for(const r of filtered()){
+   for(const t of r.trips.length?r.trips:[{}]){
+     data.push([day,r.name,r.seen,r.first,status(r),t.left,t.back,t.back&&!t.uncertain?t.minutes:'',t.uncertain?'待复核':t.left&&!t.back?'未见返回':t.long?'长离':''])
+   }
+ }
+ if(data.length===1)return toast('当前没有可导出的记录')
+ const cell=v=>{
+   const s=String(v??'')
+   return '"'+(/^\s*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'
+ }
+ const csv=data.map(row=>row.map(cell).join(',')).join('\r\n')
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}))
+ link.download=(demo?'模拟-':'')+'考勤-'+day+'.csv'
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+async function act(value){
+ const [action,arg]=value.split(':'),id=Number(arg)
+ if(loading)return
+ if(Object.hasOwn(titles,action))return go(action)
+ if(action==='filter'){
+   query='';$('query').value=''
+   filter=filters[id]
+   if(filter===undefined)filter='全部'
+   renderTable()
+ }
+ if(action==='today'){day=today();follow=true;rows=[];lastData='';render();await refresh()}
+ if(action==='export')exportDay()
+ if(action==='detail'&&rows[id])details(rows[id])
+ if(action==='history')modal(day+' · 全部进出','<div>'+feed(dayEvents())+'</div>')
+ if(action==='close')$('modal').close()
+ if(action==='suggest'){
+   const suggestion=state.reviews.find(r=>r[0]===id)?.[3]
+   if(suggestion)$('form').elements.namedItem('name').value=suggestion
+ }
+ if(action==='assign')assign(id)
+ if(['ignore','remove','clear','discard'].includes(action))confirmAction(action,id)
+ if(action==='enroll'||action==='tag')enroll(id)
+ if(action==='reviewTab'||action==='pendingTab'){
+   tab=action==='reviewTab'?'过线复核':'新面孔';render()
+ }
+ if(action==='switch'){
+   $('warning').hidden=true
+   if(!demo&&state.active)return $('error').textContent='请先在摄像头页断开设备，再进入演示。'
+   $('modal').close();version++;lastData=''
+   if(demo){demo=false;state=emptyState();rows=[];day=today();follow=true}
+   else startDemo()
+   go('home');await refresh()
+ }
+ if(action==='play'){
+   if(state.active)return toast('请先断开设备再播放模拟轨迹')
+   play()
+ }
+ if(action==='connect'){
+   if(demo)return modal('连接真实摄像头','<p>'+(offline?'请在项目目录运行 start.command，打开本机网页后再连接摄像头。':'请在偏好设置中退出演示模式。')+'</p>')
+   if(state.active){
+     await post('camera',{url:''});return refresh()
+   }
+   modal('连接摄像头','<label class="field">RTSP 地址<input type="password" autocomplete="off" name="url" required placeholder="粘贴完整地址"></label><small>仅支持局域网 192.168.1.10。首次使用需下载模型，连接地址仅在运行期间使用。</small>',data=>post('camera',{url:data.get('url')}),'连接')
+ }
+ if(action==='apply'){
+   if(!$('threshold').value||!$('threshold').reportValidity())return toast('相似度范围为 0.35 至 0.85')
+   const config={direction:$('direction').value,line:+$('position').value,threshold:+$('threshold').value}
+   if(!demo)await post('settings',config)
+   Object.assign(state,config);toast('门线设置已应用')
+ }
+}
+document.addEventListener('click',event=>{
+ const target=event.target.closest('[data-do]')
+ if(target)act(target.dataset.do).catch(error=>toast(error.message))
+})
+document.addEventListener('keydown',event=>{
+ if(event.target.matches('tr[data-do]')&&['Enter',' '].includes(event.key)){
+   event.preventDefault();event.target.click()
+ }
+})
+document.addEventListener('input',event=>{
+ if(event.target.id==='query'){
+   query=event.target.value.trim()
+   if(view==='home')renderTable()
+   else peopleList()
+ }
+ if(['position','direction'].includes(event.target.id))line()
+})
+document.addEventListener('change',event=>{
+ if(event.target.id==='day'){
+   day=event.target.value||today()
+   if(day>today())day=today()
+   follow=day===today();rows=[];lastData='';render();refresh()
+ }
+})
+$('brand').innerHTML=icon('door')
+$('settings').innerHTML=icon('settings')
+$('settings').onclick=settings
+$('connection').onclick=()=>go('camera')
+if(demo)startDemo()
+render()
+poll()
+</script>
+</body>
+</html>
