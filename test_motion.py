@@ -58,3 +58,56 @@ class MotionTest(unittest.TestCase):
         self.assertEqual(len(frames),100)
         self.assertEqual(camera.releases,1)
         self.assertGreater(frames[-1][1],245)
+
+
+@unittest.skipIf(cv2 is None, 'Requires camera dependencies')
+class ServiceTest(unittest.TestCase):
+    def test_rollover(self):
+        with patch.object(app,'gallery_day','2000-01-01'), patch.object(app,'seen_today',{'old'}):
+            app.status()
+            self.assertEqual(app.gallery_day,app.today())
+            self.assertFalse(app.seen_today)
+            self.assertEqual(app.db.execute('PRAGMA busy_timeout').fetchone()[0],5000)
+
+    def test_fallback(self):
+        from unittest.mock import Mock
+        cap = Mock()
+        cap.grab.return_value = False
+        with patch.object(app,'load'), patch.object(app,'body_model'), patch.object(app.reid,'Encoder'), \
+             patch.object(app,'cv',cv2,create=True), patch.object(app.decoding,'available',return_value=True), \
+             patch.object(app.decoding,'start',side_effect=OSError) as start, \
+             patch.object(cv2,'VideoCapture',return_value=cap) as soft, \
+             patch.object(app.time,'sleep',side_effect=StopIteration), patch.dict(app.state):
+            with self.assertRaises(StopIteration):
+                app.stream('source',app.generation)
+            start.assert_called_once()
+            soft.assert_called_once()
+            cap.release.assert_called_once()
+            self.assertIsNone(app.status()['decoder'])
+
+    def test_inference_and_encoding_allow_polling(self):
+        from unittest.mock import Mock
+        results = []
+        def check():
+            def poll():
+                acquired = app.lock.acquire(timeout=.5)
+                results.append(acquired)
+                if acquired:
+                    app.lock.release()
+            thread = threading.Thread(target=poll)
+            thread.start()
+            thread.join()
+        encode = cv2.imencode
+        def jpeg(*args):
+            check()
+            return encode(*args)
+        encoder = Mock()
+        encoder.encode.side_effect = lambda crop: (check(),b'1234')[1]
+        gallery = app.reid.Gallery(encoder)
+        image = np.zeros((300,200,3),np.uint8)
+        with patch.object(app,'cv',cv2,create=True), patch.object(app,'np',np,create=True), \
+             patch.object(cv2,'imencode',side_effect=jpeg), patch.dict(app.state), \
+             patch.object(app.passage,'step',return_value=[(1,None,0,'out')]), \
+             patch.object(app.review,'queue'), patch.object(app,'picture'), app.writer:
+            app.analyse(image,[],{1:(10,10,100,260)},1,app.today()+' 12:00:00',gallery)
+        self.assertEqual(results,[True,True,True])

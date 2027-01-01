@@ -180,7 +180,7 @@ function pill(r){
  const s=status(r)
  return '<span class="state '+(s==='在内'?'good':s==='外出'?'cool':s==='仅拍到'?'':'warm')+'">'+s+'</span>'
 }
-function top(){
+function renderTop(){
  $('nav').innerHTML=Object.entries(titles).map(([key,title])=>button(title+(key==='review'&&tasks()?' '+tasks():''),key,view===key?'active':'',key)).join('')
  $('connection').innerHTML='<span class="state '+(demo?'cool':state.live?'good':'')+'">'+esc(demo?'演示模式':state.live?'摄像头在线':state.active?'连接中':'未连接')+'</span>'
 }
@@ -279,7 +279,7 @@ function play(){
 }
 function cameraStatus(){
  $('live').textContent=state.status
- $('model').textContent=demo?'演示模式 · 使用虚拟轨迹':state.reid+' · 今日穿着档案 '+state.outfits+' 人'
+ $('model').textContent=demo?'演示模式 · 使用虚拟轨迹':({hw:'硬解 · VideoToolbox',soft:'软解 · OpenCV'}[state.decoder]||'等待视频')+' · '+state.reid+' · 今日穿着档案 '+state.outfits+' 人'
  $('seen').textContent=state.seen.map((v,i)=>(i+1)+' · '+v).join('　')|| (demo?'模拟轨迹不会写入考勤':'暂无正在追踪的人员')
  const frame=$('frame')
  if(!demo){
@@ -298,7 +298,7 @@ function cameraStatus(){
 function render(){
  cancelAnimationFrame(animation)
  previewBusy=false
- top()
+ renderTop()
  const page=$('page')
  if(view==='home'){page.innerHTML=overview();dashboard()}
  if(view==='review')page.innerHTML=reviewPage()
@@ -342,7 +342,7 @@ async function sync(force=false){
    const key=JSON.stringify([state.reviews,state.pending,state.people,rows,state.status,day,stamp().slice(0,16)])
    if(force||changed)render()
    else if(key!==lastData){
-     top()
+     renderTop()
      if(view==='home')dashboard()
      if(view==='people')peopleList()
      if(view==='review')$('page').innerHTML=reviewPage()
@@ -513,7 +513,7 @@ async function act(value){
    if(state.active){
      await post('camera',{url:''});return refresh()
    }
-   modal('连接摄像头','<label class="field">RTSP 地址<input type="password" autocomplete="off" name="url" required placeholder="粘贴完整地址"></label><small>仅支持局域网 192.168.1.10。首次使用需下载模型，连接地址仅在运行期间使用。</small>',data=>post('camera',{url:data.get('url')}),'连接')
+   modal('连接摄像头','<label class="field">RTSP 地址<input type="password" autocomplete="off" name="url" required placeholder="粘贴完整地址"></label><small>仅支持 '+esc(state.camera_host||'192.168.1.10')+'。首次使用需下载模型，连接地址仅在运行期间使用。</small>',data=>post('camera',{url:data.get('url')}),'连接')
  }
  if(action==='apply'){
    if(!$('threshold').value||!$('threshold').reportValidity())return toast('相似度范围为 0.35 至 0.85')

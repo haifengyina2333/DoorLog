@@ -12,14 +12,20 @@ class Encoder:
         import onnxruntime as ort
         path = directory / MODEL
         if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != SHA256:
-            url = 'https://huggingface.co/anriha/osnet_x0_25_msmt17/resolve/main/' + MODEL
-            with urllib.request.urlopen(url, timeout=15) as response:
-                data = response.read(2000000)
-            if hashlib.sha256(data).hexdigest() != SHA256:
-                raise ValueError('OSNet 权重校验失败')
-            tmp = path.with_suffix('.part')
-            tmp.write_bytes(data)
-            tmp.replace(path)
+            for host in ('huggingface.co', 'hf-mirror.com'):
+                url = f'https://{host}/anriha/osnet_x0_25_msmt17/resolve/main/{MODEL}'
+                try:
+                    with urllib.request.urlopen(url, timeout=45) as response:
+                        data = response.read(2000000)
+                    if hashlib.sha256(data).hexdigest() == SHA256:
+                        tmp = path.with_suffix('.part')
+                        tmp.write_bytes(data)
+                        tmp.replace(path)
+                        break
+                except OSError:
+                    continue
+            else:
+                raise ValueError('OSNet 下载或校验失败')
         options = ort.SessionOptions()
         options.intra_op_num_threads = 2
         self.session = ort.InferenceSession(str(path), options, providers=['CPUExecutionProvider'])
@@ -92,15 +98,14 @@ class Gallery:
         self.last = {}
         self.day = None
 
-    def observe(self, db, frame, bodies, tracked, observations, blocked, stamp, now, threshold):
+    def prepare(self, frame, bodies, tracked, observations, blocked, stamp, now, threshold):
         import cv2
         if stamp[:10]!=self.day:
             self.day = stamp[:10]
-            prune(db,self.day)
             self.last.clear()
         visible = {v[0] for v in observations.values()}
         visible.update(owner for _,owner,_,_ in tracked if owner is not None)
-        suggestions = {}
+        samples, queries = [], {}
         height,width = frame.shape[:2]
         for tid,owner,score,kind in tracked:
             if tid in blocked:
@@ -121,14 +126,22 @@ class Gallery:
             if vec is None:
                 continue
             if query:
-                match = choose(db,stamp,vec,visible)
-                if match:
-                    suggestions[tid] = match
+                queries[tid] = vec
             else:
                 scale = min(1,270/(bottom-top))
                 thumb = cv2.resize(crop,None,fx=scale,fy=scale)
-                save(db,owner,stamp,vec,cv2.imencode('.jpg',thumb)[1].tobytes())
+                samples.append((owner,vec,cv2.imencode('.jpg',thumb)[1].tobytes()))
                 self.last[owner] = now
+        return samples, queries, visible
+
+    def apply(self, db, stamp, samples, queries, visible):
+        for owner,vec,image in samples:
+            save(db,owner,stamp,vec,image)
+        suggestions = {}
+        for tid,vec in queries.items():
+            match = choose(db,stamp,vec,visible)
+            if match:
+                suggestions[tid] = match
         # Simultaneous exits cannot both claim the same employee.
         names = [entry[0] for entry in suggestions.values()]
         return {tid:item for tid,item in suggestions.items() if names.count(item[0])==1}
