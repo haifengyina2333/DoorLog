@@ -19,15 +19,16 @@ small,.muted{color:var(--muted);font-size:13px}svg{width:18px;height:18px;flex:n
 header{background:#fff;border-bottom:1px solid var(--rule)}
 .wrap{max-width:1392px;padding:0 4%;margin:auto}
 .bar,.row,nav,.person,.actions,.tools{display:flex;align-items:center;gap:12px}
-.bar{height:74px;gap:clamp(22px,5vw,75px)}
+.bar{height:74px;gap:clamp(16px,4vw,56px)}
 .logo{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:750;letter-spacing:-.7px}
 .mark{width:34px;height:34px;background:linear-gradient(145deg,#619dff,#1c51dc);border-radius:11px;display:grid;place-items:center;color:white;box-shadow:0 4px 10px #194fc824}
 .mark svg{width:23px;height:23px}
-nav{gap:6px}nav button{color:#516179;border:0;padding:10px 15px}
+nav{gap:4px}nav button{color:#516179;border:0;padding:10px 13px}
 nav button.active,.active{color:var(--blue);background:var(--soft);font-weight:600}
 .push{margin-left:auto}.badge,.state{font-size:12px;display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:4px 10px;white-space:nowrap;font-weight:500;background:#eff2f7;color:#627187}
 .state:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
 .good{background:#e5f7f1;color:var(--green)}.warm{background:#fff2df;color:#a35b09}.cool{background:var(--soft);color:var(--blue)}
+.bad{background:#ffedf1;color:#b24c6a}
 main.wrap{padding-top:31px;padding-bottom:50px}
 .actions,.tools{flex-wrap:wrap}.actions{margin-bottom:23px}.actions .tools{margin-left:auto}
 .card,.stat{background:white;border:1px solid var(--rule);box-shadow:0 3px 9px #2c497804;border-radius:18px;min-width:0}
@@ -45,15 +46,15 @@ main.wrap{padding-top:31px;padding-bottom:50px}
 .search{display:flex;align-items:center;gap:7px;border:1px solid #dce4ef;border-radius:10px;padding:0 10px;color:var(--muted);margin-left:auto}
 .search input{width:130px;border:0;padding:8px 0;color:var(--ink)}
 table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}
-th,td{font-weight:400;padding:15px 13px;border-top:1px solid #eff2f7}
+th,td{font-weight:400;padding:14px 12px;border-top:1px solid #eff2f7}
 th{background:#f8fafd;font-size:12px;color:var(--muted);padding-block:12px}
 td:first-child,th:first-child{padding-left:23px}td:last-child{padding-right:20px;color:#8595ac}
-tbody tr{cursor:pointer}tbody tr:hover{background:#f7faff}
+tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:#f7faff}
 .person{gap:10px;font-weight:550}.name{max-width:135px;overflow:hidden;text-overflow:ellipsis}
 .scroll{overflow:auto}.rail{width:100%;height:8px;background:#edf1f8;border-radius:4px;position:relative;overflow:hidden}
 .rail i{position:absolute;background:#709bfa;top:0;bottom:0;border-radius:3px}
 .scale{display:grid;grid-template-columns:4fr 4fr 4fr 2fr auto;font-size:10px;min-width:145px;margin-top:3px}.scale span:last-child{text-align:right}
-.feed{position:relative;display:flex;gap:12px;padding:13px 0;align-items:center}
+.feed{position:relative;display:flex;gap:12px;padding:12px 0;align-items:center}
 .feed+.feed{border-top:1px solid #eff3f9}.feed span{overflow-wrap:anywhere}.feed time{font-size:12px;color:var(--muted);margin-left:auto}
 .feed .tile{height:32px;width:32px;border-radius:10px}.feed svg{width:16px;height:16px}
 .empty{text-align:center;padding:46px 16px;color:var(--muted);white-space:normal;line-height:2}
@@ -65,17 +66,23 @@ tbody tr{cursor:pointer}tbody tr:hover{background:#f7faff}
 .placeholder{display:grid;place-items:center;background:linear-gradient(140deg,#eaf2ff,#d6e5fc);color:#678acb}
 .placeholder svg{width:72px;height:72px}figcaption{font-size:12px;color:var(--muted);margin-top:5px}
 .screen{background:#132342;color:#d4e4ff;position:relative;overflow:hidden;border-radius:13px}
-.screen img{display:block;width:100%}.screen .empty{color:inherit;min-height:290px;display:grid;place-content:center}
+.screen img{display:block;width:100%}.screen .empty{color:inherit;min-height:290px;display:grid;place-items:center}
 #line{position:absolute;background:#54eabb;color:#10354a;font-size:12px;pointer-events:none}
 #line span{background:inherit;white-space:nowrap;padding:3px 7px;border-radius:4px}
-label.field{display:grid;gap:7px;font-size:13px;font-weight:500}input[type=range]{accent-color:var(--blue);padding:0}
-dialog{padding:24px;width:min(440px,93%);border:0;border-radius:20px;color:inherit;box-shadow:0 28px 90px #12203e38;max-height:88dvh}
+label.field{display:grid;gap:6px;font-size:13px;font-weight:500}input[type=range]{accent-color:var(--blue);padding:0}
+label.check{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+label.check input{width:16px;height:16px;padding:0;accent-color:var(--blue)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.days{display:flex;gap:6px;flex-wrap:wrap}
+.days label{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:5px 8px;border:1px solid #dce4ef;border-radius:8px;cursor:pointer}
+.days input{width:14px;height:14px;padding:0;accent-color:var(--blue)}
+dialog{padding:24px;width:min(480px,94%);border:0;border-radius:20px;color:inherit;box-shadow:0 28px 90px #12203e38;max-height:88dvh;overflow:auto}
 dialog::backdrop{background:#10244855;backdrop-filter:blur(4px)}
 #toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);padding:12px 19px;background:#152845;color:white;border-radius:12px;z-index:5;max-width:90%}
 #toast:empty,[hidden]{display:none!important}
 #page{animation:appear .24s ease-out}@keyframes appear{from{opacity:.4;transform:translateY(4px)}}
-@media(max-width:1130px){.layout{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.bar{gap:20px}nav button{padding:9px}.wrap{padding-inline:3%}}
-@media(max-width:780px){.bar{flex-wrap:wrap;height:auto;gap:12px;padding-block:14px 9px}nav{width:100%;order:3;justify-content:space-between;gap:2px}nav button{flex:1;font-size:13px;gap:5px;padding:9px 3px}.stats{grid-template-columns:1fr 1fr;gap:10px}.stat{padding:15px}.stat strong{font-size:27px}.tile{width:36px;height:36px}.wrap{padding-inline:14px}main.wrap{padding-top:20px}.actions{gap:12px;margin-bottom:16px}.actions .tools{margin-left:0;gap:7px}.pad{padding:16px}.search{margin:0;width:100%}.search input{width:100%}.side{grid-template-columns:1fr}.desktop{display:none}.tabs button{padding:6px 9px}td,th{padding:13px 7px;font-size:13px}td:first-child,th:first-child{padding-left:13px}td:last-child{padding-right:11px}.person{gap:6px}.name{max-width:90px}.avatar{width:30px;height:30px}.state{padding:4px 7px}.tools input[type=date]{width:150px}h1{font-size:23px}}
+@media(max-width:1130px){.layout{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.bar{gap:16px}nav button{padding:9px}.wrap{padding-inline:3%}}
+@media(max-width:780px){.bar{flex-wrap:wrap;height:auto;gap:12px;padding-block:14px 9px}nav{width:100%;order:3;justify-content:space-between;gap:2px}nav button{flex:1;font-size:13px;gap:4px;padding:9px 3px}.stats{grid-template-columns:1fr 1fr;gap:10px}.stat{padding:15px}.stat strong{font-size:27px}.tile{width:36px;height:36px}.wrap{padding-inline:14px}main.wrap{padding-top:20px}.actions{gap:12px;margin-bottom:16px}.actions .tools{margin-left:0;gap:7px}.pad{padding:16px}.search{margin:0;width:100%}.search input{width:100%}.side{grid-template-columns:1fr}.desktop{display:none}.tabs button{padding:6px 9px}td,th{padding:12px 7px;font-size:13px}td:first-child,th:first-child{padding-left:13px}td:last-child{padding-right:11px}.person{gap:6px}.name{max-width:90px}.avatar{width:30px;height:30px}.state{padding:4px 7px}.tools input[type=date]{width:150px}h1{font-size:23px}}
 @media(max-width:450px){nav button svg{display:none}.stat small{font-size:12px}.bar .plain{padding:6px}.tools{gap:7px}.stat{padding:13px}.stat .tile{width:32px;height:32px}.stat svg{width:18px;height:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -95,6 +102,7 @@ const $=id=>document.getElementById(id)
 const paths={
  door:'M4 20V4h15v16M9 20V8l10-4v16l-10 2zM13 14h.1',
  home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ month:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
  review:'M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6',
  people:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12.5 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4a3.5 3.5 0 0 1 0 7M17 14q5 1 5 7',
  camera:'M3 5h12v14H3zM15 10l6-4v12l-6-4',
@@ -112,14 +120,15 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const stamp=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'})
 const today=()=>stamp().slice(0,10)
 const offline=location.origin!=='http://127.0.0.1:8765'
-let demo=offline,view='home',day=today(),follow=true,filter='全部',query='',rows=[],timer,version=0
+let demo=offline,view='home',day=today(),month=today().slice(0,7),follow=true,filter='全部',query='',rows=[],monthRows=[],timer,version=0
 let minutes=30,tab='过线复核',lastData='',loading=false,previewBusy=false
 try{minutes=Number(localStorage.getItem('doorMinutes'))||30}catch{}
-const titles={home:'考勤总览',review:'待处理',people:'人员档案',camera:'摄像头'}
-const emptyState=()=>({people:[],pending:[],reviews:[],events:[],seen:[],direction:'down',line:55,threshold:.52,status:'待连接',reid:'未启动',outfits:0})
+const titles={home:'考勤总览',month:'月度汇总',review:'待处理',people:'人员档案',camera:'摄像头'}
+const weekdayNames={1:'一',2:'二',3:'三',4:'四',5:'五',6:'六',7:'日'}
+const emptyState=()=>({people:[],pending:[],reviews:[],events:[],seen:[],schedules:[],person_schedules:{},sample_counts:{},direction:'down',line:55,threshold:.52,status:'待连接',reid:'未启动',outfits:0,saved_camera:false,last_backup:null})
 let state=emptyState()
 const avatar=n=>'<span class="avatar '+['cool','purple','good','rose','warm'][n.charCodeAt(0)%5]+'">'+esc(Array.from(n)[0])+'</span>'
-const person=n=>'<span class="person">'+avatar(n)+'<span class="name" title="'+esc(n)+'">'+esc(n)+'</span></span>'
+const person=(n,sub='')=>'<span class="person">'+avatar(n)+'<span><span class="name" title="'+esc(n)+'" style="display:block">'+esc(n)+'</span>'+(sub?'<small style="font-weight:400;font-size:11px">'+esc(sub)+'</small>':'')+'</span></span>'
 function toast(message){
  $('toast').textContent=message
  clearTimeout(timer)
@@ -132,11 +141,28 @@ function heading(title,tools=''){
  return '<div class="actions"><h1>'+title+'</h1><div class="tools">'+tools+'</div></div>'
 }
 function blank(message){return '<div class="empty">'+esc(message)+'</div>'}
+function fmtMins(m){
+ if(!m)return '—'
+ const h=Math.floor(m/60),r=m%60
+ return h?(r?h+'h '+r+'m':h+'h'):r+'m'
+}
+function fmtDays(s){
+ const arr=String(s||'').split(',').filter(Boolean)
+ if(arr.join(',')==='1,2,3,4,5')return '周一至五'
+ if(arr.join(',')==='1,2,3,4,5,6')return '周一至六'
+ if(arr.length===7)return '每天'
+ return arr.map(d=>'周'+(weekdayNames[d]||d)).join(' ')||'未设'
+}
 function startDemo(){
  demo=true
  state=emptyState()
  const names=['陈思远','林晓','周宁','李然','许知夏','沈嘉','宋子航','叶清','陆瑶','江越','方悦','顾晨']
  state.people=names
+ state.schedules=[
+   {id:1,name:'默认班次',work_start:'09:30',work_end:'18:30',lunch_start:'12:00',lunch_end:'13:30',grace_minutes:5,workdays:'1,2,3,4,5',long_away_minutes:30,flexible:0,is_default:1},
+   {id:2,name:'早班',work_start:'09:00',work_end:'18:00',lunch_start:'12:00',lunch_end:'13:30',grace_minutes:5,workdays:'1,2,3,4,5',long_away_minutes:30,flexible:0,is_default:0}
+ ]
+ state.sample_counts=Object.fromEntries(names.map((n,i)=>[n,i%3+1]))
  const logs=[['09:32','11:53','13:12'],['09:38','12:03','13:18','15:21'],['09:41','11:58','13:24'],['09:44','12:11','13:16','15:51'],['09:46','12:12','13:20'],['09:49','12:23','13:07','14:34','14:45'],['09:53','12:17','13:05'],['09:56','12:08','13:26','14:55'],['09:57','11:59','13:09'],['10:04','12:22','13:11']]
  logs.forEach((list,i)=>list.forEach((time,j)=>state.events.push([names[i],today()+' '+time+':00',.83,j%2?'out':'in'])))
  state.reviews=[[1,today()+' 15:43:15','out',names[2],.815,1,null],[2,today()+' 15:57:02','in']]
@@ -148,11 +174,14 @@ function startDemo(){
 function refreshDemo(){
  state.events.sort((a,b)=>b[1].localeCompare(a[1]))
  const map=new Map()
+ for(const name of state.people)map.set(name,{name,seen:null,first:null,log:[],events:[],trips:[],schedule:'默认班次',work_minutes:0,away_minutes:0,late_minutes:0,early_minutes:0,verdict:'未到',mark:null})
  for(const [name,time,,kind] of [...state.events].reverse()){
    if(!time.startsWith(day))continue
-   if(!map.has(name))map.set(name,{name,seen:time,first:null,log:[],trips:[]})
+   if(!map.has(name))map.set(name,{name,seen:time,first:null,log:[],events:[],trips:[],schedule:'默认班次',work_minutes:0,away_minutes:0,late_minutes:0,early_minutes:0,verdict:'在岗中',mark:null})
    const r=map.get(name)
+   r.seen??=time
    r.log.push([time,kind])
+   r.events.push({id:r.events.length+1,stamp:time,kind,manual:false})
    const last=r.trips.at(-1)
    if(kind==='in'){
      r.first??=time
@@ -161,13 +190,21 @@ function refreshDemo(){
    else r.trips.push({left:time,back:null})
  }
  rows=[...map.values()]
- for(const r of rows)for(const t of r.trips){
-   t.minutes=Math.floor((Date.parse((t.back||day+' 16:00:00').replace(' ','T'))-Date.parse(t.left.replace(' ','T')))/60000)
-   t.long=t.minutes>=minutes
+ for(const r of rows){
+   for(const t of r.trips){
+     t.minutes=Math.floor((Date.parse((t.back||day+' 16:00:00').replace(' ','T'))-Date.parse(t.left.replace(' ','T')))/60000)
+     t.long=t.minutes>=minutes
+   }
+   if(r.first){
+     const late=Math.floor((Date.parse(r.first.replace(' ','T'))-Date.parse(day+'T09:35:00'))/60000)
+     r.late_minutes=Math.max(0,late)
+     r.verdict=r.late_minutes?'迟到':'在岗中'
+     r.work_minutes=300
+   }
  }
 }
 function status(r){
- if(!r.log.length)return '仅拍到'
+ if(!r.log.length)return r.seen?'仅拍到':'未到'
  if(r.log.at(-1)[1]==='in')return '在内'
  const t=r.trips.at(-1)
  if(t?.uncertain)return '待核对'
@@ -178,7 +215,18 @@ const isAway=r=>['长离','外出'].includes(status(r))
 const clock=s=>s?(s.slice(0,10)===day?'':s.slice(5,10)+' ')+s.slice(11,16):'—'
 function pill(r){
  const s=status(r)
- return '<span class="state '+(s==='在内'?'good':s==='外出'?'cool':s==='仅拍到'?'':'warm')+'">'+s+'</span>'
+ return '<span class="state '+(s==='在内'?'good':s==='外出'?'cool':s==='未到'||s==='仅拍到'?'':'warm')+'">'+s+'</span>'
+}
+function verdictBadge(r){
+ const v=r.verdict||''
+ if(!v)return ''
+ let cls='',text=v
+ if(['正常','在岗中','在岗','弹性','加班'].includes(v))cls='good'
+ else if(['请假','外勤','出差','调休','公休','休息日'].includes(v))cls='cool'
+ else if(v==='迟到'){cls='warm';if(r.late_minutes)text='迟到 '+r.late_minutes+'m'}
+ else if(v==='早退'){cls='warm';if(r.early_minutes)text='早退 '+r.early_minutes+'m'}
+ else if(v==='迟到+早退'||v==='缺卡')cls='bad'
+ return '<span class="badge '+cls+'">'+esc(text)+'</span>'
 }
 function renderTop(){
  $('nav').innerHTML=Object.entries(titles).map(([key,title])=>button(title+(key==='review'&&tasks()?' '+tasks():''),key,view===key?'active':'',key)).join('')
@@ -188,10 +236,10 @@ function tasks(){return state.reviews.length+state.pending.length}
 function stat(label,value,symbol,color,action){
  return '<button class="stat" data-do="'+action+'"><span><small>'+label+'</small><strong>'+value+'</strong></span><span class="tile '+color+'">'+icon(symbol)+'</span></button>'
 }
-const filters=['全部','在内','外出','长离','已进门']
+const filters=['全部','在内','外出','长离','迟到/早退','未到/缺卡','请假/外勤']
 function searchBox(){return '<label class="search">'+icon('search')+'<input id="query" type="search" aria-label="搜索姓名" placeholder="搜索姓名" value="'+esc(query)+'"></label>'}
 function overview(){
- return heading('考勤总览','<input type="date" id="day" aria-label="考勤日期" value="'+day+'" max="'+today()+'">'+(day!==today()?button('今天','today'):'')+button('导出','export','','download'))+
+ return heading('考勤总览','<input type="date" id="day" aria-label="考勤日期" value="'+day+'" max="'+today()+'">'+(day!==today()?button('今天','today'):'')+button('补卡','addEvent','','add')+button('导出','export','','download'))+
  '<div class="stats" id="stats"></div><div class="layout"><article class="card"><div class="pad stack"><div class="tools"><h2>人员动态</h2>'+searchBox()+'</div><div class="tabs" id="filters"></div></div><div id="table" class="scroll"></div><div class="pad muted divide" id="foot"></div></article><aside class="stack side"><article class="card pad stack" id="tasks"></article><article class="card pad"><div class="row spread"><h2>最近进出</h2>'+button('全部','history','plain smallbtn')+'</div><div id="feed"></div></article></aside></div>'
 }
 function timeline(r){
@@ -208,45 +256,71 @@ function timeline(r){
 function filtered(){
  return rows.filter(r=>{
    if(!r.name.includes(query))return false
-   if(filter==='已进门')return Boolean(r.first)
    if(filter==='外出')return isAway(r)
+   if(filter==='迟到/早退')return r.late_minutes>0||r.early_minutes>0
+   if(filter==='未到/缺卡')return !r.first&&!r.mark
+   if(filter==='请假/外勤')return Boolean(r.mark)
    return filter==='全部'||status(r)===filter
  })
 }
 function renderTable(){
  $('filters').innerHTML=filters.map((f,i)=>button(f,'filter:'+i,f===filter?'active':'')).join('')
  const result=filtered()
- $('table').innerHTML=result.length?'<table><thead><tr><th>姓名</th><th>首次进门</th><th class="desktop">在场时段<div class="scale"><span>08</span><span>12</span><span>16</span><span>20</span><span>22</span></div></th><th class="desktop">最近进出</th><th>状态</th><th></th></tr></thead><tbody>'+result.map(r=>{
- const last=r.log.at(-1)
- return '<tr data-do="detail:'+rows.indexOf(r)+'" tabindex="0" role="button"><td>'+person(r.name)+'</td><td>'+clock(r.first)+'</td><td class="desktop">'+timeline(r)+'</td><td class="desktop">'+(last?clock(last[0])+(last[1]==='in'?' 进':' 出'):'—')+'</td><td>'+pill(r)+'</td><td>'+icon('next')+'</td></tr>'
- }).join('')+'</tbody></table>':blank(query||filter!=='全部'?'没有匹配的记录':demo?'该日没有模拟记录':state.active?'等待人员进出':'该日暂无记录，可在摄像头页连接设备')
- $('foot').textContent='共 '+result.length+' 人 · '+(demo?'模拟时间 16:00':'北京时间')+' · 按最后过线方向推断状态，点击人员查看详情'
+ $('table').innerHTML=result.length?'<table><thead><tr><th>姓名</th><th>首次进门</th><th class="desktop">在场时段<div class="scale"><span>08</span><span>12</span><span>16</span><span>20</span><span>22</span></div></th><th class="desktop">净在岗</th><th>考勤</th><th>位置</th><th></th></tr></thead><tbody>'+result.map(r=>{
+ return '<tr class="clickable" data-do="detail:'+rows.indexOf(r)+'" tabindex="0" role="button"><td>'+person(r.name,r.schedule||'')+'</td><td>'+clock(r.first)+'</td><td class="desktop">'+timeline(r)+'</td><td class="desktop">'+fmtMins(r.work_minutes)+'</td><td>'+verdictBadge(r)+'</td><td>'+pill(r)+'</td><td>'+icon('next')+'</td></tr>'
+ }).join('')+'</tbody></table>':blank(query||filter!=='全部'?'没有匹配的记录':demo?'该日没有模拟记录':state.active?'等待人员进出':'该日暂无记录，可在人员档案录入或在摄像头页连接设备')
+ $('foot').textContent='共 '+result.length+' 人 · '+(demo?'模拟时间 16:00':'北京时间')+' · 已按各人班次自动剔除午休 · 点击人员可补卡、改错或标记请假'
 }
 function feed(events){
  return events.map(([name,time,,kind])=>'<div class="feed"><span class="tile '+(kind==='in'?'good':'cool')+'">'+icon(kind)+'</span><span>'+esc(name)+'<br><small>'+(kind==='in'?'进入':'离开')+'</small></span><time>'+esc(time.slice(11))+'</time></div>').join('')||blank('暂无进出记录')
 }
 function dayEvents(){return rows.flatMap(r=>r.log.map(([time,kind])=>[r.name,time,null,kind])).sort((a,b)=>b[1].localeCompare(a[1]))}
 function dashboard(){
- $('stats').innerHTML=stat('当日进门',rows.filter(r=>r.first).length,'people','cool','filter:4')+stat('在内',rows.filter(r=>status(r)==='在内').length,'in','good','filter:1')+stat('外出（含长离）',rows.filter(isAway).length,'out','cool','filter:2')+stat('长离 ≥ '+minutes+' 分钟',rows.filter(r=>status(r)==='长离').length,'clock','warm','filter:3')
+ const lateCount=rows.filter(r=>r.late_minutes>0||r.early_minutes>0).length
+ $('stats').innerHTML=
+   stat('当日已到',rows.filter(r=>r.first).length,'people','cool','filter:0')+
+   stat('当前在内',rows.filter(r=>status(r)==='在内').length,'in','good','filter:1')+
+   stat('外出 / 长离',rows.filter(isAway).length,'out','cool','filter:2')+
+   stat('迟到 / 早退',lateCount,'clock','warm','filter:4')
  $('tasks').innerHTML='<div class="row spread"><h2>待处理</h2><span class="badge warm">'+tasks()+' 项</span></div><div class="row spread"><span>过线复核</span><b>'+state.reviews.length+'</b></div><div class="row spread"><span>新面孔</span><b>'+state.pending.length+'</b></div>'+button(tasks()?'去处理':'查看记录','review','primary wide','review')
  $('feed').innerHTML=feed(dayEvents().slice(0,6))
  renderTable()
+}
+function monthPage(){
+ const body=monthRows.length?'<table><thead><tr><th>姓名</th><th>班次</th><th>应出勤</th><th>实出勤</th><th>迟到</th><th>早退</th><th>缺卡</th><th>请假/调休</th><th>外勤/出差</th><th>累计在岗</th><th>长离</th></tr></thead><tbody>'+monthRows.map(r=>
+   '<tr><td>'+person(r.name)+'</td><td><small>'+esc(r.schedule)+'</small></td><td>'+r.workdays+' 天</td><td><b>'+r.present_days+'</b> 天</td><td>'+(r.late_days?'<span class="badge warm">'+r.late_days+'次 / '+r.late_minutes+'m</span>':'—')+'</td><td>'+(r.early_days?'<span class="badge warm">'+r.early_days+'次 / '+r.early_minutes+'m</span>':'—')+'</td><td>'+(r.missing_days?'<span class="badge bad">'+r.missing_days+' 天</span>':'—')+'</td><td>'+(r.leave_days?r.leave_days+' 天':'—')+'</td><td>'+(r.field_days?r.field_days+' 天':'—')+'</td><td>'+r.work_hours+' h</td><td>'+(r.long_away_count||0)+'</td></tr>'
+ ).join('')+'</tbody></table>':blank('本月暂无统计数据')
+ return heading('月度考勤汇总','<input type="month" id="monthPick" aria-label="月份" value="'+month+'" max="'+today().slice(0,7)+'">'+button('导出月报 CSV','exportMonth','primary','download'))+
+ '<article class="card"><div class="scroll">'+body+'</div><div class="pad muted divide">按各人员分配的自定义班次实时汇总，已自动扣除各班次午休时段。</div></article>'
 }
 function shot(url,title){
  return '<figure>'+(demo?'<div class="placeholder">'+icon('person')+'</div>':'<img loading="lazy" src="'+url+'" alt="'+title+'">')+'<figcaption>'+(demo?'模拟 · ':'')+title+'</figcaption></figure>'
 }
 function reviewPage(){
  const pending=tab==='新面孔'
+ const autoCount=state.reviews.filter(r=>r[3]&&r[4]>=0.72).length
  const body=pending?state.pending.map(([id,date])=>'<article class="card pad stack"><div class="shots">'+shot('/portrait/'+id,'新面孔 #'+id)+'</div><small>首次拍到 '+esc(date)+'</small><div class="row">'+button('填写姓名建档','tag:'+id,'primary')+button('移除','discard:'+id,'plain')+'</div></article>'):
  state.reviews.map(([id,date,kind,name,score,sample,returned])=>'<article class="card pad stack"><div class="row spread"><h3>'+(kind==='in'?'进入':'离开')+'</h3><small>'+esc(date)+'</small></div><div class="shots">'+shot('/review/'+id,'过线抓拍')+(sample?shot('/outfit/'+sample,'当日参考'):'')+'</div><div>'+(name?'<b>候选 · '+esc(name)+'</b>　<small>相似度 '+Number(score).toFixed(3)+'</small><p class="muted">'+(returned?'后续进门 '+esc(returned.slice(11)):'暂无后续进门记录')+'</p>':'暂无可靠候选')+'</div><div class="row">'+button('确认归属','assign:'+id,'primary')+button('忽略','ignore:'+id,'plain')+'</div></article>')
- return heading('待处理')+'<div class="tabs" style="margin-bottom:18px">'+button('过线复核 '+state.reviews.length,'reviewTab',!pending?'active':'')+button('新面孔 '+state.pending.length,'pendingTab',pending?'active':'')+'</div>'+(body.length?'<div class="grid">'+body.join('')+'</div>':'<article class="card">'+blank(pending?'没有待建档的新面孔':'过线记录已全部处理')+'</article>')
+ const tools=!pending&&autoCount&&!demo?button('一键采纳 '+autoCount+' 条高置信候选','acceptAll','primary'):''
+ return heading('待处理',tools)+'<div class="tabs" style="margin-bottom:18px">'+button('过线复核 '+state.reviews.length,'reviewTab',!pending?'active':'')+button('新面孔 '+state.pending.length,'pendingTab',pending?'active':'')+'</div>'+(body.length?'<div class="grid">'+body.join('')+'</div>':'<article class="card">'+blank(pending?'没有待建档的新面孔':'过线记录已全部处理')+'</article>')
+}
+function schedulesSection(){
+ const cards=state.schedules.map(s=>'<article class="card pad stack"><div class="row spread"><h3>'+esc(s.name)+(s.is_default?' <span class="badge cool">默认</span>':'')+'</h3><div class="row" style="gap:4px">'+button('编辑','editSchedule:'+s.id,'plain smallbtn')+(state.schedules.length>1?button('删除','delSchedule:'+s.id,'plain smallbtn danger'):'')+'</div></div><small>'+(s.flexible?'弹性考勤（不判迟到早退）':esc(s.work_start)+' – '+esc(s.work_end)+' · 宽限 '+s.grace_minutes+'m · '+fmtDays(s.workdays))+(s.lunch_start?' · 午休 '+esc(s.lunch_start)+'–'+esc(s.lunch_end):'')+' · 长离 ≥ '+s.long_away_minutes+'m</small></article>').join('')
+ return '<section class="stack" style="margin-bottom:24px"><div class="row spread"><h2>班次规则（可按人自定义）</h2>'+button('新增班次','addSchedule','','add')+'</div><div class="grid">'+(cards||blank('暂未设置班次'))+'</div></section>'
 }
 function peopleList(){
- $('peopleList').innerHTML=state.people.map((name,i)=>name.includes(query)?'<article class="card pad row spread">'+person(name)+button('移除','remove:'+i,'plain smallbtn danger')+'</article>':'').join('')||blank(query?'未找到匹配人员':'暂无档案，可手动录入或给新面孔打标')
+ const defSched=state.schedules.find(s=>s.is_default)||state.schedules[0]
+ const opts=(cur)=>'<option value="">跟随默认'+(defSched?'（'+esc(defSched.name)+'）':'')+'</option>'+state.schedules.map(s=>'<option value="'+s.id+'"'+(Number(cur)===s.id?' selected':'')+'>'+esc(s.name)+'</option>').join('')
+ $('peopleList').innerHTML=state.people.map((name,i)=>{
+   if(!name.includes(query))return ''
+   const count=state.sample_counts?.[name]||1
+   const sid=state.person_schedules?.[name]||''
+   return '<article class="card pad stack"><div class="row spread">'+person(name,'人脸样本 '+count+'/5')+button('移除','remove:'+i,'plain smallbtn danger')+'</div><div class="row spread"><select class="smallbtn" data-person-sched="'+esc(name)+'" aria-label="分配班次" style="flex:1">'+opts(sid)+'</select>'+(count<5?button('补照片','addSample:'+i,'smallbtn','add'):'<span class="badge good">样本已满</span>')+'</div></article>'
+ }).join('')||blank(query?'未找到匹配人员':'暂无档案，可手动录入或给新面孔打标')
 }
 function cameraPage(){
  return heading('入口摄像头',button('进出演示','play')+button(demo?'打开实机说明':state.active?'断开连接':'连接摄像头','connect','primary','camera'))+
- '<div class="layout"><article class="card pad stack"><div class="row spread"><h2>入口画面</h2><small id="live"></small></div><div class="screen"><div id="noVideo" class="empty"></div><img id="frame" hidden alt="入口实时画面"><canvas id="scene" width="900" height="510" style="display:block;width:100%" hidden></canvas><div id="line"><span></span></div></div><div id="seen" class="muted"></div></article><aside class="card pad stack"><h2>门线设置</h2><label class="field">进门方向<select id="direction"><option value="down">↓ 向下</option><option value="up">↑ 向上</option><option value="left">← 向左</option><option value="right">→ 向右</option></select></label><label class="field">门线位置 <output id="pct"></output><input type="range" id="position" min="10" max="90"></label><small>以人体框底边中心为准，门线两侧都要能拍到完整的人。调整后点击应用生效。</small><label class="field">人脸相似度门槛<input id="threshold" type="number" min=".35" max=".85" step=".01"></label>'+button('应用设置','apply','primary')+'<p class="muted" id="model"></p></aside></div>'
+ '<div class="layout"><article class="card pad stack"><div class="row spread"><h2>入口画面</h2><small id="live"></small></div><div class="screen"><div id="noVideo" class="empty"></div><img id="frame" hidden alt="入口实时画面"><canvas id="scene" width="900" height="510" style="display:block;width:100%" hidden></canvas><div id="line"><span></span></div></div><div id="seen" class="muted"></div></article><aside class="card pad stack"><h2>门线设置</h2><label class="field">进门方向<select id="direction"><option value="down">↓ 向下</option><option value="up">↑ 向上</option><option value="left">← 向左</option><option value="right">→ 向右</option></select></label><label class="field">门线位置 <output id="pct"></output><input type="range" id="position" min="10" max="90"></label><small>以人体框底边中心为准，门线两侧都要能拍到完整的人。调整后点击应用生效。</small><label class="field">人脸相似度门槛<input id="threshold" type="number" min=".35" max=".85" step=".01"></label>'+button('应用设置','apply','primary')+'<p class="muted" id="model"></p>'+(state.saved_camera&&!demo?'<small>已记住摄像头地址（macOS 钥匙串），重启将自动重连。'+button('清除记住','forgetCamera','plain smallbtn danger')+'</small>':'')+'</aside></div>'
 }
 function line(){
  const d=$('direction').value,p=$('position').value+'%'
@@ -301,9 +375,10 @@ function render(){
  renderTop()
  const page=$('page')
  if(view==='home'){page.innerHTML=overview();dashboard()}
+ if(view==='month'){page.innerHTML=monthPage()}
  if(view==='review')page.innerHTML=reviewPage()
  if(view==='people'){
-   page.innerHTML=heading('人员档案',searchBox()+button('录入照片','enroll','primary','add'))+'<div class="grid" id="peopleList"></div>'
+   page.innerHTML=heading('人员档案',searchBox()+button('录入照片','enroll','primary','add'))+schedulesSection()+'<h2 style="margin-bottom:14px">已建档人员（'+state.people.length+' 人）</h2><div class="grid" id="peopleList"></div>'
    peopleList()
  }
  if(view==='camera'){
@@ -313,9 +388,21 @@ function render(){
    if(demo)play()
  }
 }
+async function loadMonth(){
+ if(demo){
+   monthRows=state.people.map(n=>({name:n,schedule:'默认班次',workdays:22,present_days:21,late_days:1,late_minutes:8,early_days:0,early_minutes:0,missing_days:0,leave_days:1,field_days:0,work_hours:168.5,long_away_count:0}))
+   if(view==='month')render()
+   return
+ }
+ try{
+   const res=await fetch('/attendance/month?month='+month+'&minutes='+minutes,{signal:AbortSignal.timeout(10000)})
+   if(res.ok){const data=await res.json();monthRows=data.rows||[];if(view==='month')render()}
+ }catch{}
+}
 function go(next){
  view=next;query='';filter='全部'
  if(next==='review')tab=state.reviews.length||!state.pending.length?'过线复核':'新面孔'
+ if(next==='month')loadMonth()
  render();window.scrollTo(0,0)
 }
 async function post(route,payload){
@@ -337,14 +424,14 @@ async function sync(force=false){
    }))
    if(token!==version||demo||requestedDay!==day)return
    $('warning').hidden=true
-   const changed=state.active!==s.active||(!lastData&&view==='camera')
+   const changed=state.active!==s.active||state.saved_camera!==s.saved_camera||(!lastData&&view==='camera')
    state=s;rows=a.rows
-   const key=JSON.stringify([state.reviews,state.pending,state.people,rows,state.status,day,stamp().slice(0,16)])
+   const key=JSON.stringify([state.reviews,state.pending,state.people,state.schedules,state.person_schedules,state.sample_counts,rows,state.status,day,stamp().slice(0,16)])
    if(force||changed)render()
    else if(key!==lastData){
      renderTop()
      if(view==='home')dashboard()
-     if(view==='people')peopleList()
+     if(view==='people')render()
      if(view==='review')$('page').innerHTML=reviewPage()
    }
    lastData=key
@@ -357,7 +444,7 @@ async function sync(force=false){
  }
 }
 async function refresh(){
- if(demo){refreshDemo();render()}else await sync(true)
+ if(demo){refreshDemo();render()}else{await sync(true);if(view==='month')await loadMonth()}
 }
 let nextReport=0
 async function poll(){
@@ -392,31 +479,94 @@ function modal(title,body,save,submit='保存'){
 $('modal').setAttribute('aria-labelledby','modalTitle')
 $('modal').oncancel=e=>{if(loading)e.preventDefault()}
 function details(r){
- const trips=r.trips.map(t=>'<div class="feed"><span>'+clock(t.left)+' → '+(t.back?clock(t.back):'未见返回')+'</span><span class="badge push '+(t.long?'warm':'')+'">'+(t.uncertain?'待复核':t.back?t.minutes+' 分钟':t.long?'长离':'外出')+'</span></div>').join('')
- modal(r.name+' · '+day,'<div class="row spread">'+pill(r)+'<small>首次拍到 '+clock(r.seen)+' · 首次进门 '+clock(r.first)+'</small></div>'+(trips?'<div><h3>离开与返回</h3>'+trips+'</div>':'')+'<div><h3>全部进出</h3>'+feed(r.log.map(([time,kind])=>[r.name,time,null,kind]))+'</div><small>遮挡或断流可能漏记，未见返回无法证明持续离岗。</small>')
+ const trips=r.trips.map(t=>'<div class="feed"><span>'+clock(t.left)+' → '+(t.back?clock(t.back):'未见返回')+(t.lunch_exempt?' <small class="muted">(已扣午休)</small>':'')+'</span><span class="badge push '+(t.long?'warm':'')+'">'+(t.uncertain?'待复核':t.back?t.minutes+' 分钟':t.long?'长离':'外出')+'</span></div>').join('')
+ const evList=(r.events||[]).map(ev=>'<div class="feed"><span class="tile '+(ev.kind==='in'?'good':'cool')+'">'+icon(ev.kind)+'</span><span>'+esc(ev.stamp.slice(11))+' · '+(ev.kind==='in'?'进入':'离开')+(ev.manual?' <small class="badge">人工</small>':'')+'</span><div class="row push" style="gap:4px">'+(!demo?button('改','editEvent:'+ev.id+':'+rows.indexOf(r),'plain smallbtn')+button('删','delEvent:'+ev.id,'plain smallbtn danger'):'')+'</div></div>').join('')||blank('当日暂无进出记录')
+ modal(r.name+' · '+day,
+   '<div class="row spread"><div class="row" style="gap:6px">'+verdictBadge(r)+pill(r)+'</div><small>班次：'+esc(r.schedule||'默认')+' · 净在岗 '+fmtMins(r.work_minutes)+'</small></div>'+
+   (r.mark?'<small>当日标记：<b>'+esc(r.mark.status)+'</b>'+(r.mark.note?'（'+esc(r.mark.note)+'）':'')+'</small>':'')+
+   '<div class="row">'+button('补录进出','addEvent:'+rows.indexOf(r),'smallbtn','add')+button('请假/外勤标记','markDay:'+rows.indexOf(r),'smallbtn')+'</div>'+
+   (trips?'<div><h3>离开与返回</h3>'+trips+'</div>':'')+
+   '<div><h3>全部进出</h3>'+evList+'</div>'+
+   '<small>遮挡或断流可能漏记；如有误认或漏卡，可直接点击上方“改 / 删 / 补录”。</small>')
+}
+function eventModal(presetName='', presetEvent=null){
+ const names=state.people.length?state.people:(presetName?[presetName]:[])
+ const nameOpts=names.map(n=>'<option value="'+esc(n)+'"'+(n===presetName?' selected':'')+'>'+esc(n)+'</option>').join('')
+ const timeVal=presetEvent?presetEvent.stamp.slice(11,16):stamp().slice(11,16)
+ const kindVal=presetEvent?presetEvent.kind:'in'
+ modal(presetEvent?'修正打卡记录':'手动补卡',
+   '<label class="field">人员<select name="name" required>'+nameOpts+'</select></label>'+
+   '<div class="two"><label class="field">日期<input type="date" name="day" value="'+(presetEvent?presetEvent.stamp.slice(0,10):day)+'" required></label><label class="field">时间<input type="time" name="time" value="'+timeVal+'" required></label></div>'+
+   '<label class="field">方向<select name="kind"><option value="in"'+(kindVal==='in'?' selected':'')+'>进入（上班/返回）</option><option value="out"'+(kindVal==='out'?' selected':'')+'>离开（下班/外出）</option></select></label>',
+   async data=>{
+     const payload={name:data.get('name'),stamp:data.get('day')+' '+data.get('time')+':00',kind:data.get('kind')}
+     if(presetEvent)return post('event/edit',{id:presetEvent.id,...payload})
+     return post('event',payload)
+   },presetEvent?'保存修改':'确认补卡')
+}
+function markModal(r){
+ const cur=r.mark?.status||''
+ const opts=['','请假','外勤','出差','调休','公休'].map(v=>'<option value="'+v+'"'+(v===cur?' selected':'')+'>'+(v||'无标记（按正常班次计算）')+'</option>').join('')
+ modal('考勤标记 · '+r.name+' ('+day+')',
+   '<label class="field">当日状态<select name="status">'+opts+'</select></label>'+
+   '<label class="field">备注（可选）<input name="note" maxlength="80" value="'+esc(r.mark?.note||'')+'" placeholder="如：病假、见客户、外出拜访"></label>',
+   data=>post('mark',{name:r.name,day,status:data.get('status'),note:data.get('note')}),'保存标记')
+}
+function scheduleModal(existing=null){
+ const s=existing||{name:'',work_start:'09:30',work_end:'18:30',lunch_start:'12:00',lunch_end:'13:30',grace_minutes:5,workdays:'1,2,3,4,5',long_away_minutes:30,flexible:0,is_default:0}
+ const wdSet=new Set(String(s.workdays||'').split(','))
+ const dayBoxes=[1,2,3,4,5,6,7].map(d=>'<label><input type="checkbox" name="wd" value="'+d+'"'+(wdSet.has(String(d))?' checked':'')+'>周'+weekdayNames[d]+'</label>').join('')
+ modal(existing?'编辑班次规则':'新增自定义班次',
+   '<label class="field">班次名称<input name="name" required maxlength="24" value="'+esc(s.name)+'" placeholder="如：常规班、早班、研发弹性班"></label>'+
+   '<label class="check"><input type="checkbox" name="flexible" value="1"'+(s.flexible?' checked':'')+'>弹性考勤（不判定迟到/早退，仅统计在岗时长）</label>'+
+   '<div class="two"><label class="field">上班时间<input type="time" name="work_start" value="'+esc(s.work_start)+'" required></label><label class="field">下班时间<input type="time" name="work_end" value="'+esc(s.work_end)+'" required></label></div>'+
+   '<div class="two"><label class="field">午休开始（可留空）<input type="time" name="lunch_start" value="'+esc(s.lunch_start)+'"></label><label class="field">午休结束（可留空）<input type="time" name="lunch_end" value="'+esc(s.lunch_end)+'"></label></div>'+
+   '<div class="two"><label class="field">迟到宽限（分钟）<input type="number" name="grace_minutes" min="0" max="180" value="'+s.grace_minutes+'" required></label><label class="field">长离阈值（分钟）<input type="number" name="long_away_minutes" min="1" max="1440" value="'+s.long_away_minutes+'" required></label></div>'+
+   '<label class="field">工作日<div class="days">'+dayBoxes+'</div></label>'+
+   '<label class="check"><input type="checkbox" name="is_default" value="1"'+(s.is_default?' checked':'')+'>设为全员默认班次</label>',
+   data=>post('schedule',{
+     id:existing?existing.id:null,
+     name:data.get('name'),
+     flexible:Boolean(data.get('flexible')),
+     work_start:data.get('work_start'),
+     work_end:data.get('work_end'),
+     lunch_start:data.get('lunch_start'),
+     lunch_end:data.get('lunch_end'),
+     grace_minutes:Number(data.get('grace_minutes')),
+     long_away_minutes:Number(data.get('long_away_minutes')),
+     workdays:data.getAll('wd').join(','),
+     is_default:Boolean(data.get('is_default'))
+   }),'保存班次')
 }
 function settings(){
- modal('偏好设置','<label class="field">长离提醒（分钟）<input name="minutes" type="number" value="'+minutes+'" min="1" max="1440" required></label><small>达到设定时长后标为长离。设置保存在当前浏览器。</small>'+button(demo?'退出演示，返回本机':'体验模拟数据','switch')+button('清空考勤记录','clear','danger'),data=>{
-   minutes=Number(data.get('minutes'))
-   try{localStorage.setItem('doorMinutes',minutes)}catch{}
-   return '提醒已更新'
- })
+ modal('偏好设置',
+   '<label class="field">默认长离提醒（分钟）<input name="minutes" type="number" value="'+minutes+'" min="1" max="1440" required></label><small>未设置班次时生效；各班次可单独设定长离阈值。</small>'+
+   (!demo?'<div class="row spread"><small>每日自动备份：'+esc(state.last_backup||'尚未生成')+'</small>'+button('立即备份','backupNow','smallbtn')+'</div>':'')+
+   button(demo?'退出演示，返回本机':'体验模拟数据','switch')+
+   button('清空考勤记录','clear','danger'),
+   data=>{
+     minutes=Number(data.get('minutes'))
+     try{localStorage.setItem('doorMinutes',minutes)}catch{}
+     return '提醒已更新'
+   })
  if(offline)$('form').querySelector('[data-do=switch]').remove()
 }
-function enroll(id){
- const pending=state.pending.find(r=>r[0]===id)
- const input='<label class="field">人员姓名<input required maxlength="24" name="name" autocomplete="off" placeholder="输入姓名"></label>'
+function enroll(id,appendName=''){
+ const pending=id!==undefined&&!appendName?state.pending.find(r=>r[0]===id):null
+ const schedOpts='<option value="">跟随默认班次</option>'+state.schedules.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')
+ const input=appendName?'<input type="hidden" name="name" value="'+esc(appendName)+'"><input type="hidden" name="append" value="1"><p>为 <b>'+esc(appendName)+'</b> 补充一张不同角度/光线/眼镜状态的照片（上限 5 张），可显著降低漏认。</p>':'<label class="field">人员姓名<input required maxlength="24" name="name" autocomplete="off" placeholder="输入姓名"></label>'
+ const schedField=!appendName&&!pending&&state.schedules.length?'<label class="field">所属班次<select name="schedule_id">'+schedOpts+'</select></label>':''
  const photo='<label class="field">单人正脸照片<input type="file" name="photo" required accept="image/jpeg,image/png"></label><img hidden id="preview" style="max-width:100%;max-height:210px;margin:auto" alt="照片预览">'
- modal(pending?'新面孔建档':'录入人员',(pending?'<div class="shots">'+shot('/portrait/'+id,'首次出现 '+pending[1])+'</div>':photo)+input+'<small>'+(demo?'仅模拟建档，刷新后重置。':pending?'保存后会关联这组人脸此前的进出记录。':'首次录入需要联网下载模型。')+'</small>',async data=>{
+ modal(appendName?'补充人脸样本':pending?'新面孔建档':'录入人员',(pending?'<div class="shots">'+shot('/portrait/'+id,'首次出现 '+pending[1])+'</div>':photo)+input+schedField+'<small>'+(demo?'仅模拟建档，刷新后重置。':appendName?'系统日常识别高置信画面时也会自动补充多样化样本。':pending?'保存后会关联这组人脸此前的进出记录。':'首次录入需要联网下载模型。')+'</small>',async data=>{
    const name=data.get('name').trim()
-   if(!name||name==='未确认'||state.people.includes(name))throw Error('请填写有效且未使用的姓名')
+   if(!appendName&&(!name||name==='未确认'||state.people.includes(name)))throw Error('请填写有效且未使用的姓名')
    if(!demo)return pending?post('tag',{id,name}):post('enroll',data)
-   state.people.push(name)
+   if(!appendName)state.people.push(name)
    if(pending){
      state.pending=state.pending.filter(r=>r[0]!==id)
      state.events.push([name,pending[1],null,'in'])
    }
-   return '已建档'
+   return appendName?'已补充人脸样本':'已建档'
  },'保存档案')
  if(!pending)$('form').elements.photo.onchange=e=>{
    const file=e.target.files[0]
@@ -442,7 +592,15 @@ function assign(id){
 }
 function confirmAction(action,id){
  const name=state.people[id]
- const messages={remove:'移除 '+name+' 的人脸和穿着档案？已有考勤记录会保留。',discard:'移除这组抓拍及未关联的进出记录？',ignore:'忽略该事件并移除过线截图？',clear:'清空所有日期的进出、首次出现、穿着档案和待复核截图？此操作无法撤销。'}
+ if(action==='clear'){
+   modal('清空全部考勤记录','<p>将清空所有日期的进出记录、请假标记、穿着档案和待复核截图（保留人员档案和班次规则）。此操作无法撤销。</p><label class="field">请输入“清空”以确认<input name="confirm" required autocomplete="off" placeholder="输入 清空"></label>',data=>{
+     if(data.get('confirm').trim()!=='清空')throw Error('请准确输入“清空”')
+     if(demo){state.events=[];state.reviews=[];return '操作完成'}
+     return post('clear',{confirm:'清空'})
+   },'确认清空')
+   return
+ }
+ const messages={remove:'移除 '+name+' 的全部人脸样本和穿着档案？已有考勤记录会保留。',discard:'移除这组抓拍及未关联的进出记录？',ignore:'忽略该事件并移除过线截图？'}
  modal('请确认','<p>'+esc(messages[action])+'</p>',()=>{
    if(!demo){
      if(action==='ignore')return post('review',{id,name:null})
@@ -454,18 +612,10 @@ function confirmAction(action,id){
    }
    if(action==='discard')state.pending=state.pending.filter(r=>r[0]!==id)
    if(action==='ignore')state.reviews=state.reviews.filter(r=>r[0]!==id)
-   if(action==='clear'){state.events=[];state.reviews=[]}
    return '操作完成'
  },'确认')
 }
-function exportDay(){
- const data=[['日期','姓名','首次拍到','首次进门','状态','离开','返回','已确认离开分钟','备注']]
- for(const r of filtered()){
-   for(const t of r.trips.length?r.trips:[{}]){
-     data.push([day,r.name,r.seen,r.first,status(r),t.left,t.back,t.back&&!t.uncertain?t.minutes:'',t.uncertain?'待复核':t.left&&!t.back?'未见返回':t.long?'长离':''])
-   }
- }
- if(data.length===1)return toast('当前没有可导出的记录')
+function downloadCsv(filename, data){
  const cell=v=>{
    const s=String(v??'')
    return '"'+(/^\s*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'
@@ -473,11 +623,30 @@ function exportDay(){
  const csv=data.map(row=>row.map(cell).join(',')).join('\r\n')
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}))
- link.download=(demo?'模拟-':'')+'考勤-'+day+'.csv'
+ link.download=filename
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
+function exportDay(){
+ const data=[['日期','姓名','班次','考勤结论','首次进门','净在岗(分钟)','迟到(分钟)','早退(分钟)','位置状态','离开','返回','有效离开(分钟)','备注']]
+ for(const r of filtered()){
+   const note=r.mark?(r.mark.status+(r.mark.note?'：'+r.mark.note:'')):''
+   for(const t of r.trips.length?r.trips:[{}]){
+     data.push([day,r.name,r.schedule||'',r.verdict||'',r.first,r.work_minutes||0,r.late_minutes||0,r.early_minutes||0,status(r),t.left,t.back,t.back&&!t.uncertain?t.minutes:'',note||(t.uncertain?'待复核':t.left&&!t.back?'未见返回':t.long?'长离':'')])
+   }
+ }
+ if(data.length===1)return toast('当前没有可导出的记录')
+ downloadCsv((demo?'模拟-':'')+'考勤-'+day+'.csv',data)
+}
+function exportMonth(){
+ const data=[['月份','姓名','班次','应出勤(天)','实出勤(天)','迟到(次)','迟到(分钟)','早退(次)','早退(分钟)','缺卡(天)','请假/调休(天)','外勤/出差(天)','累计在岗(小时)','长离(次)']]
+ for(const r of monthRows){
+   data.push([month,r.name,r.schedule,r.workdays,r.present_days,r.late_days,r.late_minutes,r.early_days,r.early_minutes,r.missing_days,r.leave_days,r.field_days,r.work_hours,r.long_away_count])
+ }
+ if(data.length===1)return toast('本月没有可导出的数据')
+ downloadCsv((demo?'模拟-':'')+'月度考勤-'+month+'.csv',data)
+}
 async function act(value){
- const [action,arg]=value.split(':'),id=Number(arg)
+ const parts=value.split(':'),action=parts[0],id=Number(parts[1])
  if(loading)return
  if(Object.hasOwn(titles,action))return go(action)
  if(action==='filter'){
@@ -488,6 +657,7 @@ async function act(value){
  }
  if(action==='today'){day=today();follow=true;rows=[];lastData='';render();await refresh()}
  if(action==='export')exportDay()
+ if(action==='exportMonth')exportMonth()
  if(action==='detail'&&rows[id])details(rows[id])
  if(action==='history')modal(day+' · 全部进出','<div>'+feed(dayEvents())+'</div>')
  if(action==='close')$('modal').close()
@@ -496,6 +666,39 @@ async function act(value){
    if(suggestion)$('form').elements.namedItem('name').value=suggestion
  }
  if(action==='assign')assign(id)
+ if(action==='acceptAll'){
+   const msg=await post('reviews/accept_all',{})
+   await refresh();toast(msg)
+ }
+ if(action==='backupNow'){
+   const msg=await post('backup',{})
+   await refresh();toast(msg)
+ }
+ if(action==='addEvent'){
+   if(!state.people.length)return toast('请先在人员档案录入人员')
+   const r=Number.isFinite(id)&&rows[id]?rows[id]:null
+   eventModal(r?r.name:state.people[0])
+ }
+ if(action==='editEvent'){
+   const r=rows[Number(parts[2])]
+   const ev=r?.events?.find(e=>e.id===id)
+   if(ev)eventModal(r.name,ev)
+ }
+ if(action==='delEvent'){
+   await post('event/delete',{id})
+   $('modal').close();await refresh();toast('记录已删除')
+ }
+ if(action==='markDay'&&rows[id])markModal(rows[id])
+ if(action==='addSchedule')scheduleModal()
+ if(action==='editSchedule'){
+   const s=state.schedules.find(x=>x.id===id)
+   if(s)scheduleModal(s)
+ }
+ if(action==='delSchedule'){
+   await post('schedule/delete',{id})
+   await refresh();toast('班次已删除')
+ }
+ if(action==='addSample'&&state.people[id])enroll(undefined,state.people[id])
  if(['ignore','remove','clear','discard'].includes(action))confirmAction(action,id)
  if(action==='enroll'||action==='tag')enroll(id)
  if(action==='reviewTab'||action==='pendingTab'){
@@ -513,12 +716,16 @@ async function act(value){
    if(state.active)return toast('请先断开设备再播放模拟轨迹')
    play()
  }
+ if(action==='forgetCamera'){
+   await post('camera',{url:'',forget:true})
+   await refresh();toast('已清除钥匙串中的摄像头地址')
+ }
  if(action==='connect'){
    if(demo)return modal('连接真实摄像头','<p>'+(offline?'请在项目目录运行 start.command，打开本机网页后再连接摄像头。':'请在偏好设置中退出演示模式。')+'</p>')
    if(state.active){
      await post('camera',{url:''});return refresh()
    }
-   modal('连接摄像头','<label class="field">RTSP 地址<input type="password" autocomplete="off" name="url" required placeholder="粘贴完整地址"></label><small>仅支持 '+esc(state.camera_host||'192.168.1.10')+'。首次使用需下载模型，连接地址仅在运行期间使用。</small>',data=>post('camera',{url:data.get('url')}),'连接')
+   modal('连接摄像头','<label class="field">RTSP 地址<input type="password" autocomplete="off" name="url" required placeholder="粘贴完整地址"></label><label class="check"><input type="checkbox" name="remember" value="1" checked>记住地址到 macOS 钥匙串（重启自动重连，不明文落盘）</label><small>仅支持 '+esc(state.camera_host||'192.168.1.10')+'。首次使用需下载模型。</small>',data=>post('camera',{url:data.get('url'),remember:Boolean(data.get('remember'))}),'连接')
  }
  if(action==='apply'){
    if(!$('threshold').value||!$('threshold').reportValidity())return toast('相似度范围为 0.35 至 0.85')
@@ -549,6 +756,15 @@ document.addEventListener('change',event=>{
    day=event.target.value||today()
    if(day>today())day=today()
    follow=day===today();rows=[];lastData='';render();refresh()
+ }
+ if(event.target.id==='monthPick'){
+   month=event.target.value||today().slice(0,7)
+   loadMonth()
+ }
+ if(event.target.dataset.personSched){
+   const name=event.target.dataset.personSched
+   const sid=event.target.value?Number(event.target.value):null
+   if(!demo)post('person/schedule',{name,schedule_id:sid}).then(msg=>{toast(msg);refresh()}).catch(e=>toast(e.message))
  }
 })
 $('brand').innerHTML=icon('door')

@@ -2,6 +2,7 @@ import os
 import atexit
 import hashlib
 import decoding
+import keychain
 os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = 'rtsp_transport;tcp'
 os.environ['OPENCV_LOG_LEVEL'] = 'SILENT'
 import threading, sqlite3, time, urllib.request, webbrowser
@@ -37,6 +38,7 @@ db.executescript('''CREATE TABLE IF NOT EXISTS faces(name TEXT PRIMARY KEY, vec 
 CREATE TABLE IF NOT EXISTS events(name TEXT, stamp TEXT, score REAL);''')
 candidates.setup(db)
 review.setup(db)
+attendance.ensure_default_schedule(db)
 def today():
     return datetime.now(timezone(timedelta(hours=8))).date().isoformat()
 
@@ -44,14 +46,46 @@ def today():
 gallery_day = today()
 with db:
     reid.prune(db,gallery_day)
-state = dict(decoder=None, camera_host=camera_host, status='待连接', live=False, active=False, direction='down', line=55, threshold=0.52, seen=[], reid='未启动')
+state = dict(decoder=None, camera_host=camera_host, status='待连接', live=False, active=False,
+             direction='down', line=55, threshold=0.52, seen=[], reid='未启动',
+             saved_camera=False, last_backup=None)
 state.update(dict(db.execute('SELECT key,value FROM preferences')))
 passage = Passage()
 seen_today = set()
+auto_sampled_today = set()
 picture = None
 generation = 0
 models = None
 origin = 'http://127.0.0.1:8765'
+
+
+def backup_db(day=None, force=False):
+    day = day or today()
+    db_file = db.execute('PRAGMA database_list').fetchone()[2]
+    if not db_file:
+        return None
+    folder = data / 'backups'
+    folder.mkdir(mode=0o700, exist_ok=True)
+    target = folder / f'door-{day}.db'
+    if target.exists() and not force:
+        state['last_backup'] = target.name
+        return target.name
+    tmp = target.with_suffix('.part')
+    try:
+        dest = sqlite3.connect(tmp)
+        try:
+            db.backup(dest)
+        finally:
+            dest.close()
+        os.chmod(tmp, 0o600)
+        tmp.replace(target)
+        for old in sorted(folder.glob('door-*.db'))[:-14]:
+            old.unlink(missing_ok=True)
+        state['last_backup'] = target.name
+        return target.name
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        return None
 
 @app.before_request
 def local_only():
@@ -122,7 +156,9 @@ def rollover():
         with db:
             reid.prune(db,day)
         seen_today.clear()
+        auto_sampled_today.clear()
         gallery_day = day
+        backup_db(day)
 
 
 @app.get('/state')
@@ -130,7 +166,11 @@ def status():
     with lock:
         rollover()
         count = db.execute("SELECT COUNT(DISTINCT person) FROM outfits WHERE typeof(person)='text' AND stamp>=?",(gallery_day,)).fetchone()[0]
+        sample_counts = dict(db.execute('SELECT name, COUNT(*) FROM face_samples GROUP BY name').fetchall())
         return dict(state, reviews=review.listing(db), outfits=count,
+                    schedules=attendance.list_schedules(db),
+                    person_schedules=attendance.person_schedules(db),
+                    sample_counts=sample_counts,
                     pending=db.execute('SELECT id,first_seen,samples FROM pending WHERE samples>=3 ORDER BY id DESC').fetchall(),
                     people=[r[0] for r in db.execute('SELECT name FROM faces ORDER BY name')],
                     events=db.execute('SELECT * FROM events ORDER BY stamp DESC,rowid DESC LIMIT 200').fetchall())
@@ -144,7 +184,21 @@ def daily():
         abort(400)
     try:
         with lock:
-            return dict(rows=attendance.report(db,day,minutes,now))
+            return dict(rows=attendance.report(db,day,minutes,now,include_absent=True))
+    except (ValueError, OverflowError):
+        abort(400)
+
+
+@app.get('/attendance/month')
+def monthly():
+    now = datetime.now(timezone(timedelta(hours=8))).replace(tzinfo=None)
+    month = request.args.get('month', now.strftime('%Y-%m'))
+    minutes = request.args.get('minutes', 30, type=int)
+    if not 1 <= minutes <= 1440:
+        abort(400)
+    try:
+        with lock:
+            return dict(month=month, rows=attendance.monthly_report(db, month, minutes, now))
     except (ValueError, OverflowError):
         abort(400)
 
@@ -187,6 +241,7 @@ def frame():
 @app.post('/enroll')
 def enroll():
     name = request.form.get('name','').strip()
+    append = request.form.get('append','').strip() in ('1','true','yes')
     if not name or len(name)>24 or name=='未确认':
         return '请填写有效姓名',400
     try:
@@ -201,10 +256,26 @@ def enroll():
         return '加载失败，请检查联网、模型和照片格式',400
     if len(faces)!=1 or min(faces[0][0][2:])<80:
         return '需要一张清晰、单人、面部足够大的照片',400
+    vec_bytes = faces[0][1].tobytes()
+    stamp = datetime.now(timezone(timedelta(hours=8))).strftime('%Y-%m-%d %H:%M:%S')
     with writer, lock, db:
-        if db.execute('SELECT 1 FROM faces WHERE name=?',(name,)).fetchone():
-            return '姓名已存在，请先删除旧档案或使用不同姓名',400
-        db.execute('INSERT INTO faces VALUES(?,?)',(name,faces[0][1].tobytes()))
+        exists = db.execute('SELECT 1 FROM faces WHERE name=?',(name,)).fetchone()
+        if append:
+            if not exists:
+                return '人员不存在',404
+            if not candidates.add_sample(db, name, vec_bytes, source='manual', stamp=stamp, limit=5):
+                return '该人员已达 5 张样本上限',400
+            return '已补充人脸样本'
+        if exists:
+            return '姓名已存在，请先删除旧档案或使用补充样本',400
+        db.execute('INSERT INTO faces VALUES(?,?)',(name,vec_bytes))
+        candidates.add_sample(db, name, vec_bytes, source='manual', stamp=stamp, limit=5)
+        sid = request.form.get('schedule_id','').strip()
+        if sid:
+            try:
+                attendance.assign_schedule(db, name, int(sid))
+            except ValueError:
+                pass
     return '已录入'
 
 @app.post('/remove')
@@ -212,6 +283,8 @@ def remove():
     with writer, lock, db:
         name = request.json['name']
         db.execute('DELETE FROM faces WHERE name=?',(name,))
+        db.execute('DELETE FROM face_samples WHERE name=?',(name,))
+        db.execute('DELETE FROM person_schedule WHERE name=?',(name,))
         db.execute('DELETE FROM outfits WHERE person=?',(name,))
         db.execute('UPDATE reviews SET suggestion=NULL,similarity=NULL,sample=NULL WHERE suggestion=?',(name,))
         passage.reset()
@@ -219,15 +292,131 @@ def remove():
 
 @app.post('/clear')
 def clear():
+    payload = request.get_json(silent=True) or {}
+    if payload.get('confirm') != '清空':
+        return '请输入“清空”确认操作',400
     with writer, lock, db:
         db.execute('DELETE FROM events')
         db.execute('DELETE FROM arrivals')
         db.execute('DELETE FROM sightings')
+        db.execute('DELETE FROM day_marks')
         passage.reset()
         db.execute('DELETE FROM reviews')
         db.execute('DELETE FROM outfits')
         seen_today.clear()
     return '记录已清空'
+
+
+@app.post('/schedule')
+def save_schedule():
+    try:
+        with writer, lock:
+            attendance.save_schedule(db, request.json or {})
+    except (ValueError, KeyError, sqlite3.IntegrityError) as error:
+        return str(error) if isinstance(error, ValueError) else '班次名称已存在或参数有误', 400
+    return '班次已保存'
+
+
+@app.post('/schedule/delete')
+def remove_schedule():
+    try:
+        with writer, lock:
+            attendance.delete_schedule(db, int((request.json or {})['id']))
+    except (ValueError, KeyError) as error:
+        return str(error), 400
+    return '班次已删除'
+
+
+@app.post('/person/schedule')
+def set_person_schedule():
+    p = request.json or {}
+    name = str(p.get('name', '')).strip()
+    if not name:
+        return '缺少人员姓名', 400
+    try:
+        with writer, lock:
+            attendance.assign_schedule(db, name, p.get('schedule_id'))
+    except ValueError as error:
+        return str(error), 400
+    return '班次分配已更新'
+
+
+@app.post('/event')
+def create_event():
+    p = request.json or {}
+    name = str(p.get('name', '')).strip()
+    stamp = str(p.get('stamp', '')).strip()
+    kind = str(p.get('kind', '')).strip()
+    if not name or not stamp:
+        return '请填写姓名和时间', 400
+    try:
+        with writer, lock:
+            attendance.add_event(db, name, stamp, kind)
+    except ValueError as error:
+        return str(error), 400
+    return '已补录打卡记录'
+
+
+@app.post('/event/edit')
+def update_event():
+    p = request.json or {}
+    try:
+        with writer, lock:
+            attendance.edit_event(db, int(p['id']), str(p['name']).strip(), str(p['stamp']).strip(), str(p['kind']).strip())
+    except (ValueError, KeyError) as error:
+        return str(error), 400
+    return '记录已修正'
+
+
+@app.post('/event/delete')
+def remove_event():
+    p = request.json or {}
+    try:
+        with writer, lock:
+            attendance.delete_event(db, int(p['id']))
+    except (ValueError, KeyError) as error:
+        return str(error), 400
+    return '记录已删除'
+
+
+@app.post('/mark')
+def update_mark():
+    p = request.json or {}
+    name = str(p.get('name', '')).strip()
+    day = str(p.get('day', '')).strip()
+    if not name or not day:
+        return '缺少姓名或日期', 400
+    try:
+        with writer, lock:
+            attendance.set_mark(db, name, day, p.get('status', ''), p.get('note', ''))
+    except ValueError as error:
+        return str(error), 400
+    return '考勤标记已更新'
+
+
+@app.post('/reviews/accept_all')
+def accept_all_reviews():
+    count = 0
+    with writer, lock:
+        items = review.listing(db)
+        for item in items:
+            rid, _, _, suggestion, similarity, _, _ = item
+            if suggestion and similarity is not None and similarity >= 0.72:
+                try:
+                    review.resolve(db, rid, suggestion)
+                    count += 1
+                except ValueError:
+                    continue
+    return f'已批量采纳 {count} 条高置信候选' if count else '没有可自动采纳的高置信候选'
+
+
+@app.post('/backup')
+def manual_backup():
+    with lock:
+        name = backup_db(force=True)
+    if not name:
+        return '当前环境不支持备份', 400
+    return f'已备份至 local/backups/{name}'
 
 @app.post('/settings')
 def settings():
@@ -318,17 +507,35 @@ def analyse(frame, faces, bodies, now, stamp, gallery):
     h,w = frame.shape[:2]
     with lock:
         rollover()
-        known = [(n,np.frombuffer(v,np.float32)) for n,v in db.execute('SELECT * FROM faces')]
+        grouped = {}
+        for n,v in db.execute('SELECT name, vec FROM face_samples'):
+            grouped.setdefault(n,[]).append(np.frombuffer(v,np.float32))
+        for n,v in db.execute('SELECT name, vec FROM faces'):
+            if n not in grouped and v is not None:
+                grouped[n] = [np.frombuffer(v,np.float32)]
     matches, blocked = associate(bodies,[box for box,_ in faces])
     observations = {}
     labels = []
     used = set()
     for index,(box,vec) in enumerate(faces):
-        scores = [(float(vec@ref),name) for name,ref in known]
+        scores = [(max(float(vec@ref) for ref in refs),name) for name,refs in grouped.items()]
         score = max(scores)[0] if scores else 0
         identity = candidates.match(scores,state['threshold']) if min(box[2:])>=55 else None
         if score < state['threshold']:
             identity = capture(frame,box,vec,stamp,used)
+        elif isinstance(identity,str) and score >= max(.66, state['threshold']+.12) and min(box[2:]) >= 80:
+            day_key = (identity, stamp[:10])
+            refs = grouped.get(identity, [])
+            if len(refs) < 5 and day_key not in auto_sampled_today and max(float(vec@r) for r in refs) < .85:
+                x,y,bw,bh = box
+                crop = frame[max(0,y):y+bh,max(0,x):x+bw]
+                if crop.size:
+                    gray = cv.cvtColor(cv.resize(crop,(112,112)),cv.COLOR_BGR2GRAY)
+                    if cv.Laplacian(gray,cv.CV_64F).var() >= 35 and 35 < gray.mean() < 225:
+                        with lock, db:
+                            if candidates.add_sample(db, identity, vec.tobytes(), source='auto', stamp=stamp, limit=5):
+                                auto_sampled_today.add(day_key)
+                                refs.append(vec)
         labels.append((identity,score))
         if identity is None:
             continue
@@ -666,9 +873,16 @@ def stream(url,token):
 @app.post('/camera')
 def camera():
     global generation,picture
-    url=request.json.get('url','').strip()
+    payload = request.json or {}
+    url=str(payload.get('url','')).strip()
     if url and (urlsplit(url).scheme!='rtsp' or urlsplit(url).hostname!=camera_host):
         return f'请使用 {camera_host} 的 RTSP 地址',400
+    if url and payload.get('remember'):
+        if keychain.save(url):
+            state['saved_camera'] = True
+    elif not url and payload.get('forget'):
+        keychain.clear()
+        state['saved_camera'] = False
     with writer, lock:
         generation+=1
         picture=None
@@ -682,6 +896,15 @@ def camera():
 if __name__=='__main__':
     import logging
     logging.getLogger('werkzeug').disabled=True
+    backup_db()
+    saved_url = keychain.load()
+    if saved_url and urlsplit(saved_url).scheme=='rtsp' and urlsplit(saved_url).hostname==camera_host:
+        state['saved_camera'] = True
+        if os.getenv('DOORLOG_AUTO_CONNECT','1').strip().lower() not in ('0','off','false','no'):
+            generation += 1
+            state['reid'] = '加载中'
+            state.update(decoder=None,status='正在自动重连摄像头',live=False,active=True,seen=[])
+            threading.Thread(target=stream,args=(saved_url,generation),daemon=True).start()
     if os.getenv('DOORLOG_OPEN_BROWSER','1').strip().lower() not in ('0','off','false','no'):
         threading.Timer(1,lambda:webbrowser.open(origin)).start()
     app.run('127.0.0.1',8765,threaded=True,use_reloader=False)
