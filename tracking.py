@@ -124,10 +124,15 @@ class Passage:
             if seg is not None:
                 px, py = (l + r) / (2 * width), b / height
                 x1, y1, dx, dy, length = seg
-                distance = ((py - y1) * dx - (px - x1) * dy) / length
+                proj = ((px - x1) * dx + (py - y1) * dy) / (length * length)
+                if -0.08 <= proj <= 1.08:
+                    distance = ((py - y1) * dx - (px - x1) * dy) / length
+                    kind = self.gate.update(tid, distance, now)
+                else:
+                    kind = None
             else:
                 pos = (l+r)/(2*width) if direction in ('left','right') else b/height
                 distance = (pos-line/100) * (-1 if direction in ('left','up') else 1)
-            kind = self.gate.update(tid, distance, now)
+                kind = self.gate.update(tid, distance, now)
             result.append((tid, owner, score, kind))
         return result

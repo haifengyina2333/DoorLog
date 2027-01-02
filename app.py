@@ -59,10 +59,29 @@ if isinstance(state.get('line_points'), str):
 passage = Passage()
 seen_today = set()
 auto_sampled_today = set()
+face_cache = None
 picture = None
 generation = 0
 models = None
 origin = 'http://127.0.0.1:8765'
+
+
+def invalidate_faces():
+    global face_cache
+    face_cache = None
+
+
+def get_face_cache():
+    global face_cache
+    if face_cache is None:
+        grouped = {}
+        for n, v in db.execute('SELECT name, vec FROM face_samples'):
+            grouped.setdefault(n, []).append(np.frombuffer(v, np.float32))
+        for n, v in db.execute('SELECT name, vec FROM faces'):
+            if n not in grouped and v is not None:
+                grouped[n] = [np.frombuffer(v, np.float32)]
+        face_cache = grouped
+    return face_cache
 
 
 def backup_db(day=None, force=False):
@@ -176,6 +195,7 @@ def status():
         return dict(state, reviews=review.listing(db), outfits=count,
                     schedules=attendance.list_schedules(db),
                     person_schedules=attendance.person_schedules(db),
+                    calendar_days=attendance.list_calendar(db),
                     sample_counts=sample_counts,
                     pending=db.execute('SELECT id,first_seen,samples FROM pending WHERE samples>=3 ORDER BY id DESC').fetchall(),
                     people=[r[0] for r in db.execute('SELECT name FROM faces ORDER BY name')],
@@ -271,11 +291,13 @@ def enroll():
                 return '人员不存在',404
             if not candidates.add_sample(db, name, vec_bytes, source='manual', stamp=stamp, limit=5):
                 return '该人员已达 5 张样本上限',400
+            invalidate_faces()
             return '已补充人脸样本'
         if exists:
             return '姓名已存在，请先删除旧档案或使用补充样本',400
         db.execute('INSERT INTO faces VALUES(?,?)',(name,vec_bytes))
         candidates.add_sample(db, name, vec_bytes, source='manual', stamp=stamp, limit=5)
+        invalidate_faces()
         sid = request.form.get('schedule_id','').strip()
         if sid:
             try:
@@ -294,6 +316,7 @@ def remove():
         db.execute('DELETE FROM outfits WHERE person=?',(name,))
         db.execute('UPDATE reviews SET suggestion=NULL,similarity=NULL,sample=NULL WHERE suggestion=?',(name,))
         passage.reset()
+        invalidate_faces()
     return '已删除人脸档案，历史记录保留'
 
 @app.post('/clear')
@@ -400,6 +423,28 @@ def update_mark():
     return '考勤标记已更新'
 
 
+@app.post('/calendar')
+def save_calendar():
+    p = request.json or {}
+    try:
+        with writer, lock:
+            attendance.set_calendar_day(db, str(p.get('day', '')).strip(), str(p.get('kind', '')).strip(), p.get('note', ''))
+    except ValueError as error:
+        return str(error), 400
+    return '节假日/调休设置已保存'
+
+
+@app.post('/calendar/delete')
+def remove_calendar():
+    p = request.json or {}
+    day = str(p.get('day', '')).strip()
+    if not day:
+        return '缺少日期', 400
+    with writer, lock:
+        attendance.delete_calendar_day(db, day)
+    return '已删除特殊日期'
+
+
 @app.post('/reviews/accept_all')
 def accept_all_reviews():
     count = 0
@@ -470,6 +515,7 @@ def tag():
         except ValueError as error:
             return str(error),409
         passage.rename(pid,name)
+        invalidate_faces()
     return '已建档，历史进入记录已关联'
 
 
@@ -526,12 +572,7 @@ def analyse(frame, faces, bodies, now, stamp, gallery):
     h,w = frame.shape[:2]
     with lock:
         rollover()
-        grouped = {}
-        for n,v in db.execute('SELECT name, vec FROM face_samples'):
-            grouped.setdefault(n,[]).append(np.frombuffer(v,np.float32))
-        for n,v in db.execute('SELECT name, vec FROM faces'):
-            if n not in grouped and v is not None:
-                grouped[n] = [np.frombuffer(v,np.float32)]
+        grouped = {n: list(vecs) for n, vecs in get_face_cache().items()}
     matches, blocked = associate(bodies,[box for box,_ in faces])
     observations = {}
     labels = []
@@ -554,6 +595,7 @@ def analyse(frame, faces, bodies, now, stamp, gallery):
                         with lock, db:
                             if candidates.add_sample(db, identity, vec.tobytes(), source='auto', stamp=stamp, limit=5):
                                 auto_sampled_today.add(day_key)
+                                invalidate_faces()
                                 refs.append(vec)
         labels.append((identity,score))
         if identity is None:

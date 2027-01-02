@@ -164,3 +164,37 @@ class ExtendedAttendanceTest(unittest.TestCase):
             if res[0][3]:
                 events2.append(res[0][3])
         self.assertEqual(events2, ['out'])
+
+    def test_finite_segment_ignores_corridor_extension(self):
+        # Short doorway segment from (30%, 70%) to (60%, 70%)
+        seg = [30, 70, 60, 70]
+        passage = Passage()
+        events = []
+        # Walk across y=70% at x=90% (far outside the doorway segment!)
+        for i, bottom in enumerate([550, 600, 800, 850]):
+            bodies = {1: (860, bottom - 180, 940, bottom)}
+            res = passage.step(bodies, {1: ('甲', 0.85)}, set(), i * 0.2, 1000, 1000, 'down', 70, seg)
+            if res[0][3]:
+                events.append(res[0][3])
+        self.assertEqual(events, [])
+
+    def test_missing_clock_out_and_global_calendar_days(self):
+        attendance.ensure_default_schedule(self.db)
+        with self.db:
+            self.db.execute("INSERT INTO faces VALUES('甲', X'01')")
+        # Past Monday (2027-01-04): clocks in 09:20, never clocks out
+        attendance.add_event(self.db, '甲', '2027-01-04 09:20:00', 'in')
+        row, = attendance.report(self.db, '2027-01-04', 30, datetime(2027, 1, 5, 10, 0), include_absent=True)
+        self.assertTrue(row['missing_out'])
+        self.assertEqual(row['verdict'], '缺下班卡')
+        self.assertEqual(row['work_minutes'], 0)
+
+        # Global holiday on Tuesday 2027-01-05 -> not 缺卡
+        attendance.set_calendar_day(self.db, '2027-01-05', 'holiday', '元旦补休')
+        hol, = attendance.report(self.db, '2027-01-05', 30, datetime(2027, 1, 5, 20, 0), include_absent=True)
+        self.assertEqual(hol['verdict'], '节假日')
+
+        # Global make-up workday on Saturday 2027-01-09 -> absent becomes 缺卡
+        attendance.set_calendar_day(self.db, '2027-01-09', 'workday', '调休补班')
+        sat, = attendance.report(self.db, '2027-01-09', 30, datetime(2027, 1, 9, 20, 0), include_absent=True)
+        self.assertEqual(sat['verdict'], '缺卡')

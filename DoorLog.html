@@ -127,7 +127,7 @@ let minutes=30,tab='过线复核',lastData='',loading=false,previewBusy=false
 try{minutes=Number(localStorage.getItem('doorMinutes'))||30}catch{}
 const titles={home:'考勤总览',month:'月度汇总',review:'待处理',people:'人员档案',camera:'摄像头'}
 const weekdayNames={1:'一',2:'二',3:'三',4:'四',5:'五',6:'六',7:'日'}
-const emptyState=()=>({people:[],pending:[],reviews:[],events:[],seen:[],schedules:[],person_schedules:{},sample_counts:{},direction:'down',line:55,line_points:null,threshold:.52,status:'待连接',reid:'未启动',outfits:0,saved_camera:false,last_backup:null})
+const emptyState=()=>({people:[],pending:[],reviews:[],events:[],seen:[],schedules:[],person_schedules:{},calendar_days:[],sample_counts:{},direction:'down',line:55,line_points:null,threshold:.52,status:'待连接',reid:'未启动',outfits:0,saved_camera:false,last_backup:null})
 let state=emptyState()
 let draftPoints=[10,55,90,55],dragging=null
 function defaultPoints(d,p){
@@ -231,10 +231,10 @@ function verdictBadge(r){
  if(!v)return ''
  let cls='',text=v
  if(['正常','在岗中','在岗','弹性','加班'].includes(v))cls='good'
- else if(['请假','外勤','出差','调休','公休','休息日'].includes(v))cls='cool'
+ else if(['请假','外勤','出差','调休','公休','休息日','节假日'].includes(v))cls='cool'
  else if(v==='迟到'){cls='warm';if(r.late_minutes)text='迟到 '+r.late_minutes+'m'}
  else if(v==='早退'){cls='warm';if(r.early_minutes)text='早退 '+r.early_minutes+'m'}
- else if(v==='迟到+早退'||v==='缺卡')cls='bad'
+ else if(['迟到+早退','缺卡','缺下班卡','迟到+缺卡'].includes(v))cls='bad'
  return '<span class="badge '+cls+'">'+esc(text)+'</span>'
 }
 function renderTop(){
@@ -315,7 +315,8 @@ function reviewPage(){
 }
 function schedulesSection(){
  const cards=state.schedules.map(s=>'<article class="card pad stack"><div class="row spread"><h3>'+esc(s.name)+(s.is_default?' <span class="badge cool">默认</span>':'')+'</h3><div class="row" style="gap:4px">'+button('编辑','editSchedule:'+s.id,'plain smallbtn')+(state.schedules.length>1?button('删除','delSchedule:'+s.id,'plain smallbtn danger'):'')+'</div></div><small>'+(s.flexible?'弹性考勤（不判迟到早退）':esc(s.work_start)+' – '+esc(s.work_end)+' · 宽限 '+s.grace_minutes+'m · '+fmtDays(s.workdays))+(s.lunch_start?' · 午休 '+esc(s.lunch_start)+'–'+esc(s.lunch_end):'')+' · 长离 ≥ '+s.long_away_minutes+'m</small></article>').join('')
- return '<section class="stack" style="margin-bottom:24px"><div class="row spread"><h2>班次规则（可按人自定义）</h2>'+button('新增班次','addSchedule','','add')+'</div><div class="grid">'+(cards||blank('暂未设置班次'))+'</div></section>'
+ const calItems=(state.calendar_days||[]).map(c=>'<span class="badge '+(c.kind==='holiday'?'cool':'warm')+'" style="gap:6px">'+esc(c.day)+' '+(c.kind==='holiday'?'节假日':'调休上班')+(c.note?' · '+esc(c.note):'')+' <button type="button" class="plain" style="padding:0 2px;font-size:12px" data-do="delCal:'+esc(c.day)+'" aria-label="删除">×</button></span>').join('')
+ return '<section class="stack" style="margin-bottom:24px"><div class="row spread"><h2>班次规则（可按人自定义）</h2><div class="row">'+button('节假日/调休','addCal','','add')+button('新增班次','addSchedule','','add')+'</div></div><div class="grid">'+(cards||blank('暂未设置班次'))+'</div>'+(calItems?'<div class="card pad row" style="flex-wrap:wrap;gap:8px"><small style="margin-right:4px">全局节假日 / 调休：</small>'+calItems+'</div>':'')+'</section>'
 }
 function peopleList(){
  const defSched=state.schedules.find(s=>s.is_default)||state.schedules[0]
@@ -454,7 +455,7 @@ async function sync(force=false){
    $('warning').hidden=true
    const changed=state.active!==s.active||state.saved_camera!==s.saved_camera||(!lastData&&view==='camera')
    state=s;rows=a.rows
-   const key=JSON.stringify([state.reviews,state.pending,state.people,state.schedules,state.person_schedules,state.sample_counts,rows,state.status,day,stamp().slice(0,16)])
+   const key=JSON.stringify([state.reviews,state.pending,state.people,state.schedules,state.person_schedules,state.calendar_days,state.sample_counts,rows,state.status,day,stamp().slice(0,16)])
    if(force||changed)render()
    else if(key!==lastData){
      renderTop()
@@ -725,6 +726,17 @@ async function act(value){
  if(action==='delSchedule'){
    await post('schedule/delete',{id})
    await refresh();toast('班次已删除')
+ }
+ if(action==='addCal'){
+   modal('添加全局节假日 / 调休上班日',
+     '<label class="field">日期<input type="date" name="day" value="'+day+'" required></label>'+
+     '<label class="field">类型<select name="kind"><option value="holiday">法定节假日 / 全员公休（不计缺卡）</option><option value="workday">调休上班日（周末按工作日考勤）</option></select></label>'+
+     '<label class="field">说明（可选）<input name="note" maxlength="40" placeholder="如：春节、国庆、补班"></label>',
+     data=>post('calendar',{day:data.get('day'),kind:data.get('kind'),note:data.get('note')}),'保存')
+ }
+ if(action==='delCal'){
+   await post('calendar/delete',{day:parts[1]})
+   await refresh();toast('已删除特殊日期')
  }
  if(action==='addSample'&&state.people[id])enroll(undefined,state.people[id])
  if(['ignore','remove','clear','discard'].includes(action))confirmAction(action,id)

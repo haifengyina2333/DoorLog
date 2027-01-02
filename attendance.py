@@ -40,6 +40,11 @@ def setup(db):
             note TEXT NOT NULL DEFAULT '',
             PRIMARY KEY(name, day)
         )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS calendar_days(
+            day TEXT PRIMARY KEY,
+            kind TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT ''
+        )''')
 
 
 def ensure_default_schedule(db):
@@ -176,6 +181,26 @@ def set_mark(db, name, day, status, note=''):
                    (name, day, status, note))
 
 
+def list_calendar(db):
+    return [dict(day=d, kind=k, note=n) for d, k, n in
+            db.execute('SELECT day,kind,note FROM calendar_days ORDER BY day DESC')]
+
+
+def set_calendar_day(db, day, kind, note=''):
+    datetime.strptime(day, '%Y-%m-%d')
+    if kind not in ('holiday', 'workday'):
+        raise ValueError('类型须为 holiday 或 workday')
+    note = str(note or '').strip()[:40]
+    with db:
+        db.execute('INSERT OR REPLACE INTO calendar_days(day,kind,note) VALUES(?,?,?)',
+                   (day, kind, note))
+
+
+def delete_calendar_day(db, day):
+    with db:
+        db.execute('DELETE FROM calendar_days WHERE day=?', (day,))
+
+
 def add_event(db, name, stamp, kind):
     if kind not in ('in', 'out'):
         raise ValueError('方向必须为 in 或 out')
@@ -218,7 +243,7 @@ def _resolve_schedules(db):
     return scheds, default, assigned
 
 
-def _evaluate_person(item, start, end_dt, now, minutes, schedule, mark):
+def _evaluate_person(item, start, end_dt, now, minutes, schedule, mark, cal_kind=None):
     lunch_a = lunch_b = None
     long_limit = minutes
     if schedule:
@@ -247,7 +272,8 @@ def _evaluate_person(item, start, end_dt, now, minutes, schedule, mark):
         away_sec_total += eff_sec
     item['away_minutes'] = away_sec_total // 60
 
-    # Work minutes (sum of in -> out intervals minus lunch overlap)
+    # Work minutes: do NOT inflate an unclosed 'in' past midnight on past days.
+    day_ended = now >= end_dt
     work_sec = 0
     in_dt = None
     last_out = None
@@ -262,13 +288,18 @@ def _evaluate_person(item, start, end_dt, now, minutes, schedule, mark):
                 span = max(0, int((dt - in_dt).total_seconds()))
                 work_sec += max(0, span - _overlap_seconds(in_dt, dt, lunch_a, lunch_b))
                 in_dt = None
+    missing_out = False
     if in_dt is not None:
-        tail = min(now, end_dt)
-        if tail > in_dt:
-            span = int((tail - in_dt).total_seconds())
-            work_sec += max(0, span - _overlap_seconds(in_dt, tail, lunch_a, lunch_b))
+        if day_ended:
+            missing_out = True
+        else:
+            tail = min(now, end_dt)
+            if tail > in_dt:
+                span = int((tail - in_dt).total_seconds())
+                work_sec += max(0, span - _overlap_seconds(in_dt, tail, lunch_a, lunch_b))
     item['work_minutes'] = work_sec // 60
     item['last_out'] = last_out
+    item['missing_out'] = missing_out
     item['mark'] = mark
     item['late_minutes'] = 0
     item['early_minutes'] = 0
@@ -277,15 +308,22 @@ def _evaluate_person(item, start, end_dt, now, minutes, schedule, mark):
         item['verdict'] = mark['status']
         return
     if not schedule:
-        item['verdict'] = '在岗' if item['first'] else '未到'
+        item['verdict'] = '缺下班卡' if missing_out else ('在岗' if item['first'] else '未到')
         return
     if schedule['flexible']:
-        item['verdict'] = '弹性' if item['first'] else '未到'
+        item['verdict'] = '缺下班卡' if missing_out else ('弹性' if item['first'] else '未到')
         return
 
-    workdays = {int(x) for x in schedule['workdays'].split(',') if x.strip()}
-    if start.isoweekday() not in workdays:
-        item['verdict'] = '加班' if item['first'] else '休息日'
+    if cal_kind == 'holiday':
+        is_workday = False
+    elif cal_kind == 'workday':
+        is_workday = True
+    else:
+        workdays = {int(x) for x in schedule['workdays'].split(',') if x.strip()}
+        is_workday = start.isoweekday() in workdays
+
+    if not is_workday:
+        item['verdict'] = '加班' if item['first'] else ('节假日' if cal_kind == 'holiday' else '休息日')
         return
 
     ws_dt = start + timedelta(minutes=_parse_hhmm(schedule['work_start']))
@@ -307,7 +345,9 @@ def _evaluate_person(item, start, end_dt, now, minutes, schedule, mark):
         if early_sec > 0:
             item['early_minutes'] = int(math.ceil(early_sec / 60))
 
-    if item['late_minutes'] and item['early_minutes']:
+    if missing_out:
+        item['verdict'] = '迟到+缺卡' if item['late_minutes'] else '缺下班卡'
+    elif item['late_minutes'] and item['early_minutes']:
         item['verdict'] = '迟到+早退'
     elif item['late_minutes']:
         item['verdict'] = '迟到'
@@ -363,6 +403,8 @@ def report(db, day, minutes, now, include_absent=False):
             trips[-1]['uncertain'] = True
 
     scheds, default, assigned = _resolve_schedules(db)
+    cal_row = db.execute('SELECT kind FROM calendar_days WHERE day=?', (day,)).fetchone()
+    cal_kind = cal_row[0] if cal_row else None
     for item in records.values():
         for trip in item['trips']:
             if not trip['back']:
@@ -373,7 +415,7 @@ def report(db, day, minutes, now, include_absent=False):
                 elif following:
                     trip['uncertain'] = True
         sched = scheds.get(assigned.get(item['name'])) or default
-        _evaluate_person(item, start, end_dt, now, minutes, sched, marks.get(item['name']))
+        _evaluate_person(item, start, end_dt, now, minutes, sched, marks.get(item['name']), cal_kind)
 
     return sorted(records.values(), key=lambda item: (item['first'] is None, item['first'] or 'z', item['name']))
 
@@ -384,6 +426,7 @@ def monthly_report(db, month, minutes, now):
     last_day = min(days_in_month, now.day if (now.year == start.year and now.month == start.month) else (
         0 if datetime(start.year, start.month, 1) > now else days_in_month))
     scheds, default, assigned = _resolve_schedules(db)
+    cal_map = dict(db.execute('SELECT day, kind FROM calendar_days WHERE day LIKE ?', (month + '-%',)))
     summary = {}
 
     def bucket(name):
@@ -418,10 +461,16 @@ def monthly_report(db, month, minutes, now):
         for r in rows:
             b = bucket(r['name'])
             sched = scheds.get(assigned.get(r['name'])) or default
-            is_workday = True
-            if sched and not sched['flexible']:
+            cal_kind = cal_map.get(day)
+            if cal_kind == 'holiday':
+                is_workday = False
+            elif cal_kind == 'workday':
+                is_workday = True
+            elif sched and not sched['flexible']:
                 wds = {int(x) for x in sched['workdays'].split(',') if x.strip()}
                 is_workday = day_dt.isoweekday() in wds
+            else:
+                is_workday = True
             if is_workday:
                 b['workdays'] += 1
             if r['first']:
@@ -434,7 +483,7 @@ def monthly_report(db, month, minutes, now):
             if r['early_minutes'] > 0:
                 b['early_days'] += 1
                 b['early_minutes'] += r['early_minutes']
-            if r['verdict'] == '缺卡':
+            if r['verdict'] in ('缺卡', '缺下班卡', '迟到+缺卡'):
                 b['missing_days'] += 1
             if r['mark']:
                 if r['mark']['status'] in ('请假', '调休'):
