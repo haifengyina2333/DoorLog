@@ -68,9 +68,9 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:#f7faff}
 .screen{background:#132342;color:#d4e4ff;position:relative;overflow:hidden;border-radius:13px;user-select:none;touch-action:none}
 .screen img{display:block;width:100%;pointer-events:none}.screen .empty{color:inherit;min-height:290px;display:grid;place-items:center}
 #lineSvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.handle{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#54eabb;border:3px solid #10354a;box-shadow:0 2px 8px #0006;cursor:grab;z-index:2;touch-action:none}
+.handle{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#00f5b8;color:#0a2239;font-size:11px;font-weight:800;display:grid;place-items:center;border:3px solid #0a2239;box-shadow:0 0 0 2px #fffc,0 3px 10px #0008;cursor:grab;z-index:3;touch-action:none}
 .handle:active{cursor:grabbing;transform:scale(1.18)}
-#inTag{position:absolute;transform:translate(-50%,-50%);background:#54eabb;color:#10354a;font-size:12px;font-weight:650;padding:3px 8px;border-radius:6px;pointer-events:none;white-space:nowrap;box-shadow:0 2px 6px #0005}
+#inTag{position:absolute;transform:translate(-50%,-50%);background:#00f5b8;color:#0a2239;font-size:13px;font-weight:750;padding:4px 10px;border-radius:8px;border:2px solid #0a2239;pointer-events:none;white-space:nowrap;box-shadow:0 2px 10px #0008;z-index:2}
 label.field{display:grid;gap:6px;font-size:13px;font-weight:500}input[type=range]{accent-color:var(--blue);padding:0}
 label.check{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
 label.check input{width:16px;height:16px;padding:0;accent-color:var(--blue)}
@@ -329,20 +329,27 @@ function peopleList(){
 }
 function cameraPage(){
  return heading('入口摄像头',button('进出演示','play')+button(demo?'打开实机说明':state.active?'断开连接':'连接摄像头','connect','primary','camera'))+
- '<div class="layout"><article class="card pad stack"><div class="row spread"><h2>入口画面</h2><small id="live"></small></div><div class="screen" id="screen"><div id="noVideo" class="empty"></div><img id="frame" hidden alt="入口实时画面"><canvas id="scene" width="900" height="510" style="display:block;width:100%" hidden></canvas><svg id="lineSvg" viewBox="0 0 100 100" preserveAspectRatio="none"><line id="segLine" stroke="#54eabb" stroke-width="2.5" vector-effect="non-scaling-stroke"/><line id="arrowStem" stroke="#54eabb" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><div id="inTag">进门</div><div class="handle" id="h0" data-handle="0" title="拖动端点 A 调整位置和角度"></div><div class="handle" id="h1" data-handle="1" title="拖动端点 B 调整位置和角度"></div></div><div id="seen" class="muted"></div></article><aside class="card pad stack"><h2>门线设置</h2><small>直接在左侧画面上<b>拖动两个绿点</b>即可任意旋转和摆放门线，贴合倾斜门槛。</small><div class="row" style="flex-wrap:wrap;gap:6px">'+button('反转进门方向','flipLine','cool smallbtn')+button('水平','presetH','smallbtn')+button('垂直','presetV','smallbtn')+button('斜线','presetDiag','smallbtn')+'</div><small id="angleInfo"></small><label class="field">人脸相似度门槛<input id="threshold" type="number" min=".35" max=".85" step=".01"></label>'+button('应用设置','apply','primary')+'<p class="muted" id="model"></p>'+(state.saved_camera&&!demo?'<small>已记住摄像头地址（macOS 钥匙串），重启将自动重连。'+button('清除记住','forgetCamera','plain smallbtn danger')+'</small>':'')+'</aside></div>'
+ '<div class="layout"><article class="card pad stack"><div class="row spread"><h2>入口画面</h2><small id="live"></small></div><div class="screen" id="screen"><div id="noVideo" class="empty"></div><img id="frame" hidden alt="入口实时画面"><canvas id="scene" width="900" height="510" style="display:block;width:100%" hidden></canvas><svg id="lineSvg" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon id="inBand" fill="#00f5b8" fill-opacity="0.22"/><line id="segBg" stroke="#0a2239" stroke-opacity="0.82" stroke-width="7.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/><line id="segLine" stroke="#00f5b8" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke"/><line id="arrowBg" stroke="#0a2239" stroke-opacity="0.85" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke"/><line id="arrowStem" stroke="#00f5b8" stroke-width="3.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/><polygon id="arrowHead" fill="#00f5b8" stroke="#0a2239" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg><div id="inTag">进门方向</div><div class="handle" id="h0" data-handle="0" title="拖动端点 A 调整位置和角度">A</div><div class="handle" id="h1" data-handle="1" title="拖动端点 B 调整位置和角度">B</div></div><div id="seen" class="muted"></div></article><aside class="card pad stack"><h2>门线设置</h2><small>直接在左侧画面上<b>拖动两个绿点</b>即可任意旋转和摆放门线，贴合倾斜门槛。</small><div class="row" style="flex-wrap:wrap;gap:6px">'+button('反转进门方向','flipLine','cool smallbtn')+button('水平','presetH','smallbtn')+button('垂直','presetV','smallbtn')+button('斜线','presetDiag','smallbtn')+'</div><small id="angleInfo"></small><label class="field">人脸相似度门槛<input id="threshold" type="number" min=".35" max=".85" step=".01"></label>'+button('应用设置','apply','primary')+'<p class="muted" id="model"></p>'+(state.saved_camera&&!demo?'<small>已记住摄像头地址（macOS 钥匙串），重启将自动重连。'+button('清除记住','forgetCamera','plain smallbtn danger')+'</small>':'')+'</aside></div>'
 }
 function line(){
  const [x1,y1,x2,y2]=draftPoints
- const seg=$('segLine'),stem=$('arrowStem'),tag=$('inTag'),h0=$('h0'),h1=$('h1')
+ const seg=$('segLine'),bg=$('segBg'),stem=$('arrowStem'),abg=$('arrowBg'),head=$('arrowHead'),band=$('inBand'),tag=$('inTag'),h0=$('h0'),h1=$('h1')
  if(!seg)return
- seg.setAttribute('x1',x1);seg.setAttribute('y1',y1);seg.setAttribute('x2',x2);seg.setAttribute('y2',y2)
+ for(const el of [seg,bg]){el.setAttribute('x1',x1);el.setAttribute('y1',y1);el.setAttribute('x2',x2);el.setAttribute('y2',y2)}
  h0.style.left=x1+'%';h0.style.top=y1+'%'
  h1.style.left=x2+'%';h1.style.top=y2+'%'
  const mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1
- const nx=-dy/len,ny=dx/len
- const ax=Math.max(4,Math.min(96,mx+nx*9)),ay=Math.max(6,Math.min(94,my+ny*11))
- stem.setAttribute('x1',mx);stem.setAttribute('y1',my);stem.setAttribute('x2',ax);stem.setAttribute('y2',ay)
- tag.style.left=ax+'%';tag.style.top=ay+'%'
+ const nx=-dy/len,ny=dx/len,tx=dx/len,ty=dy/len
+ // Translucent band on the inward side of the line
+ const bx1=x1+nx*6,by1=y1+ny*6,bx2=x2+nx*6,by2=y2+ny*6
+ band.setAttribute('points',`${x1},${y1} ${x2},${y2} ${bx2},${by2} ${bx1},${by1}`)
+ // Bold directional arrow + arrowhead
+ const tipX=Math.max(4,Math.min(96,mx+nx*11)),tipY=Math.max(6,Math.min(94,my+ny*13))
+ const baseX=mx+nx*7.5,baseY=my+ny*8.8
+ for(const el of [stem,abg]){el.setAttribute('x1',mx);el.setAttribute('y1',my);el.setAttribute('x2',baseX);el.setAttribute('y2',baseY)}
+ head.setAttribute('points',`${tipX},${tipY} ${baseX+tx*2.3},${baseY+ty*3.4} ${baseX-tx*2.3},${baseY-ty*3.4}`)
+ const lx=Math.max(8,Math.min(92,mx+nx*16)),ly=Math.max(8,Math.min(92,my+ny*18))
+ tag.style.left=lx+'%';tag.style.top=ly+'%'
  const deg=Math.round(Math.atan2(dy,dx)*180/Math.PI)
  if($('angleInfo'))$('angleInfo').textContent='端点 A ('+x1.toFixed(0)+'%, '+y1.toFixed(0)+'%) → B ('+x2.toFixed(0)+'%, '+y2.toFixed(0)+'%) · 倾角 '+deg+'°'
 }
