@@ -65,10 +65,12 @@ tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:#f7faff}
 .shots img,.placeholder{background:#edf2fa;width:100%;height:178px;object-fit:contain;border-radius:12px}
 .placeholder{display:grid;place-items:center;background:linear-gradient(140deg,#eaf2ff,#d6e5fc);color:#678acb}
 .placeholder svg{width:72px;height:72px}figcaption{font-size:12px;color:var(--muted);margin-top:5px}
-.screen{background:#132342;color:#d4e4ff;position:relative;overflow:hidden;border-radius:13px}
-.screen img{display:block;width:100%}.screen .empty{color:inherit;min-height:290px;display:grid;place-items:center}
-#line{position:absolute;background:#54eabb;color:#10354a;font-size:12px;pointer-events:none}
-#line span{background:inherit;white-space:nowrap;padding:3px 7px;border-radius:4px}
+.screen{background:#132342;color:#d4e4ff;position:relative;overflow:hidden;border-radius:13px;user-select:none;touch-action:none}
+.screen img{display:block;width:100%;pointer-events:none}.screen .empty{color:inherit;min-height:290px;display:grid;place-items:center}
+#lineSvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.handle{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#54eabb;border:3px solid #10354a;box-shadow:0 2px 8px #0006;cursor:grab;z-index:2;touch-action:none}
+.handle:active{cursor:grabbing;transform:scale(1.18)}
+#inTag{position:absolute;transform:translate(-50%,-50%);background:#54eabb;color:#10354a;font-size:12px;font-weight:650;padding:3px 8px;border-radius:6px;pointer-events:none;white-space:nowrap;box-shadow:0 2px 6px #0005}
 label.field{display:grid;gap:6px;font-size:13px;font-weight:500}input[type=range]{accent-color:var(--blue);padding:0}
 label.check{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
 label.check input{width:16px;height:16px;padding:0;accent-color:var(--blue)}
@@ -125,8 +127,15 @@ let minutes=30,tab='过线复核',lastData='',loading=false,previewBusy=false
 try{minutes=Number(localStorage.getItem('doorMinutes'))||30}catch{}
 const titles={home:'考勤总览',month:'月度汇总',review:'待处理',people:'人员档案',camera:'摄像头'}
 const weekdayNames={1:'一',2:'二',3:'三',4:'四',5:'五',6:'六',7:'日'}
-const emptyState=()=>({people:[],pending:[],reviews:[],events:[],seen:[],schedules:[],person_schedules:{},sample_counts:{},direction:'down',line:55,threshold:.52,status:'待连接',reid:'未启动',outfits:0,saved_camera:false,last_backup:null})
+const emptyState=()=>({people:[],pending:[],reviews:[],events:[],seen:[],schedules:[],person_schedules:{},sample_counts:{},direction:'down',line:55,line_points:null,threshold:.52,status:'待连接',reid:'未启动',outfits:0,saved_camera:false,last_backup:null})
 let state=emptyState()
+let draftPoints=[10,55,90,55],dragging=null
+function defaultPoints(d,p){
+ if(d==='up')return [90,p,10,p]
+ if(d==='right')return [p,90,p,10]
+ if(d==='left')return [p,10,p,90]
+ return [10,p,90,p]
+}
 const avatar=n=>'<span class="avatar '+['cool','purple','good','rose','warm'][n.charCodeAt(0)%5]+'">'+esc(Array.from(n)[0])+'</span>'
 const person=(n,sub='')=>'<span class="person">'+avatar(n)+'<span><span class="name" title="'+esc(n)+'" style="display:block">'+esc(n)+'</span>'+(sub?'<small style="font-weight:400;font-size:11px">'+esc(sub)+'</small>':'')+'</span></span>'
 function toast(message){
@@ -320,13 +329,22 @@ function peopleList(){
 }
 function cameraPage(){
  return heading('入口摄像头',button('进出演示','play')+button(demo?'打开实机说明':state.active?'断开连接':'连接摄像头','connect','primary','camera'))+
- '<div class="layout"><article class="card pad stack"><div class="row spread"><h2>入口画面</h2><small id="live"></small></div><div class="screen"><div id="noVideo" class="empty"></div><img id="frame" hidden alt="入口实时画面"><canvas id="scene" width="900" height="510" style="display:block;width:100%" hidden></canvas><div id="line"><span></span></div></div><div id="seen" class="muted"></div></article><aside class="card pad stack"><h2>门线设置</h2><label class="field">进门方向<select id="direction"><option value="down">↓ 向下</option><option value="up">↑ 向上</option><option value="left">← 向左</option><option value="right">→ 向右</option></select></label><label class="field">门线位置 <output id="pct"></output><input type="range" id="position" min="10" max="90"></label><small>以人体框底边中心为准，门线两侧都要能拍到完整的人。调整后点击应用生效。</small><label class="field">人脸相似度门槛<input id="threshold" type="number" min=".35" max=".85" step=".01"></label>'+button('应用设置','apply','primary')+'<p class="muted" id="model"></p>'+(state.saved_camera&&!demo?'<small>已记住摄像头地址（macOS 钥匙串），重启将自动重连。'+button('清除记住','forgetCamera','plain smallbtn danger')+'</small>':'')+'</aside></div>'
+ '<div class="layout"><article class="card pad stack"><div class="row spread"><h2>入口画面</h2><small id="live"></small></div><div class="screen" id="screen"><div id="noVideo" class="empty"></div><img id="frame" hidden alt="入口实时画面"><canvas id="scene" width="900" height="510" style="display:block;width:100%" hidden></canvas><svg id="lineSvg" viewBox="0 0 100 100" preserveAspectRatio="none"><line id="segLine" stroke="#54eabb" stroke-width="2.5" vector-effect="non-scaling-stroke"/><line id="arrowStem" stroke="#54eabb" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><div id="inTag">进门</div><div class="handle" id="h0" data-handle="0" title="拖动端点 A 调整位置和角度"></div><div class="handle" id="h1" data-handle="1" title="拖动端点 B 调整位置和角度"></div></div><div id="seen" class="muted"></div></article><aside class="card pad stack"><h2>门线设置</h2><small>直接在左侧画面上<b>拖动两个绿点</b>即可任意旋转和摆放门线，贴合倾斜门槛。</small><div class="row" style="flex-wrap:wrap;gap:6px">'+button('反转进门方向','flipLine','cool smallbtn')+button('水平','presetH','smallbtn')+button('垂直','presetV','smallbtn')+button('斜线','presetDiag','smallbtn')+'</div><small id="angleInfo"></small><label class="field">人脸相似度门槛<input id="threshold" type="number" min=".35" max=".85" step=".01"></label>'+button('应用设置','apply','primary')+'<p class="muted" id="model"></p>'+(state.saved_camera&&!demo?'<small>已记住摄像头地址（macOS 钥匙串），重启将自动重连。'+button('清除记住','forgetCamera','plain smallbtn danger')+'</small>':'')+'</aside></div>'
 }
 function line(){
- const d=$('direction').value,p=$('position').value+'%'
- $('pct').textContent=p
- $('line').style.cssText=['left','right'].includes(d)?'left:'+p+';height:100%;top:0;width:2px':'top:'+p+';width:100%;left:0;height:2px'
- $('line').firstElementChild.textContent=$('direction').selectedOptions[0].text
+ const [x1,y1,x2,y2]=draftPoints
+ const seg=$('segLine'),stem=$('arrowStem'),tag=$('inTag'),h0=$('h0'),h1=$('h1')
+ if(!seg)return
+ seg.setAttribute('x1',x1);seg.setAttribute('y1',y1);seg.setAttribute('x2',x2);seg.setAttribute('y2',y2)
+ h0.style.left=x1+'%';h0.style.top=y1+'%'
+ h1.style.left=x2+'%';h1.style.top=y2+'%'
+ const mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1
+ const nx=-dy/len,ny=dx/len
+ const ax=Math.max(4,Math.min(96,mx+nx*9)),ay=Math.max(6,Math.min(94,my+ny*11))
+ stem.setAttribute('x1',mx);stem.setAttribute('y1',my);stem.setAttribute('x2',ax);stem.setAttribute('y2',ay)
+ tag.style.left=ax+'%';tag.style.top=ay+'%'
+ const deg=Math.round(Math.atan2(dy,dx)*180/Math.PI)
+ if($('angleInfo'))$('angleInfo').textContent='端点 A ('+x1.toFixed(0)+'%, '+y1.toFixed(0)+'%) → B ('+x2.toFixed(0)+'%, '+y2.toFixed(0)+'%) · 倾角 '+deg+'°'
 }
 let animation=0
 function play(){
@@ -336,16 +354,18 @@ function play(){
  cancelAnimationFrame(animation)
  function step(now){
    const t=Math.min(1,(now-start)/5000)
-   const d=$('direction').value,vertical=['up','down'].includes(d)
-   const p=+$('position').value/100
-   const offset=(.5-Math.cos(2*Math.PI*t)*.5)
-   const pos=['up','left'].includes(d)?1-offset:offset
-   const inside=['up','left'].includes(d)?pos<p:pos>p
+   const [x1,y1,x2,y2]=draftPoints
+   const mx=(x1+x2)/200,my=(y1+y2)/200,dx=(x2-x1)/100,dy=(y2-y1)/100,len=Math.hypot(dx,dy)||1
+   const nx=-dy/len,ny=dx/len
+   const shift=(Math.cos(2*Math.PI*t))*.22
+   const px=Math.max(.05,Math.min(.95,mx-nx*shift)),py=Math.max(.08,Math.min(.92,my-ny*shift))
+   const dist=((py-y1/100)*dx-(px-x1/100)*dy)/len
+   const inside=dist>0
    ctx.fillStyle='#132342';ctx.fillRect(0,0,900,510)
    ctx.strokeStyle='#253959'
    for(let i=0;i<900;i+=45){ctx.strokeRect(i,0,45,510);ctx.strokeRect(0,i,900,45)}
    ctx.fillStyle=inside?'#68ebc6':'#91baff'
-   ctx.beginPath();ctx.arc(vertical?450:pos*900,vertical?pos*510:255,23,0,Math.PI*2);ctx.fill()
+   ctx.beginPath();ctx.arc(px*900,py*510,23,0,Math.PI*2);ctx.fill()
    ctx.font='20px sans-serif';ctx.fillText('模拟轨迹  /  '+(inside?'门内':'门外'),26,42)
    if(t<1)animation=requestAnimationFrame(step)
  }
@@ -383,7 +403,8 @@ function render(){
  }
  if(view==='camera'){
    page.innerHTML=cameraPage()
-   $('direction').value=state.direction;$('position').value=state.line;$('threshold').value=state.threshold
+   draftPoints=Array.isArray(state.line_points)&&state.line_points.length===4?[...state.line_points]:defaultPoints(state.direction,state.line)
+   $('threshold').value=state.threshold
    line();cameraStatus()
    if(demo)play()
  }
@@ -727,9 +748,16 @@ async function act(value){
    }
    modal('连接摄像头','<label class="field">RTSP 地址<input type="password" autocomplete="off" name="url" required placeholder="粘贴完整地址"></label><label class="check"><input type="checkbox" name="remember" value="1" checked>记住地址到 macOS 钥匙串（重启自动重连，不明文落盘）</label><small>仅支持 '+esc(state.camera_host||'192.168.1.10')+'。首次使用需下载模型。</small>',data=>post('camera',{url:data.get('url'),remember:Boolean(data.get('remember'))}),'连接')
  }
+ if(action==='flipLine'){
+   draftPoints=[draftPoints[2],draftPoints[3],draftPoints[0],draftPoints[1]]
+   line()
+ }
+ if(action==='presetH'){draftPoints=[10,65,90,65];line()}
+ if(action==='presetV'){draftPoints=[50,90,50,10];line()}
+ if(action==='presetDiag'){draftPoints=[30,68,62,88];line()}
  if(action==='apply'){
    if(!$('threshold').value||!$('threshold').reportValidity())return toast('相似度范围为 0.35 至 0.85')
-   const config={direction:$('direction').value,line:+$('position').value,threshold:+$('threshold').value}
+   const config={direction:state.direction||'down',line:state.line||55,line_points:draftPoints.map(v=>Math.round(v*10)/10),threshold:+$('threshold').value}
    if(!demo)await post('settings',config)
    Object.assign(state,config);toast('门线设置已应用')
  }
@@ -743,13 +771,32 @@ document.addEventListener('keydown',event=>{
    event.preventDefault();event.target.click()
  }
 })
+document.addEventListener('pointerdown',event=>{
+ const h=event.target.closest('.handle')
+ if(!h)return
+ dragging=Number(h.dataset.handle)
+ h.setPointerCapture(event.pointerId)
+})
+document.addEventListener('pointermove',event=>{
+ if(dragging===null)return
+ const box=$('screen')?.getBoundingClientRect()
+ if(!box)return
+ const x=Math.max(2,Math.min(98,(event.clientX-box.left)/box.width*100))
+ const y=Math.max(2,Math.min(98,(event.clientY-box.top)/box.height*100))
+ const ox=draftPoints[dragging?0:2],oy=draftPoints[dragging?1:3]
+ if(Math.hypot(x-ox,y-oy)<10)return
+ draftPoints[dragging?2:0]=Math.round(x*10)/10
+ draftPoints[dragging?3:1]=Math.round(y*10)/10
+ line()
+})
+document.addEventListener('pointerup',()=>{dragging=null})
+document.addEventListener('pointercancel',()=>{dragging=null})
 document.addEventListener('input',event=>{
  if(event.target.id==='query'){
    query=event.target.value.trim()
    if(view==='home')renderTable()
    else peopleList()
  }
- if(['position','direction'].includes(event.target.id))line()
 })
 document.addEventListener('change',event=>{
  if(event.target.id==='day'){

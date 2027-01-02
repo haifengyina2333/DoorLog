@@ -89,7 +89,7 @@ class Passage:
                 else:
                     self.bindings[tid] = (new, hits, when, score)
 
-    def step(self, bodies, observations, blocked, now, width, height, direction, line):
+    def step(self, bodies, observations, blocked, now, width, height, direction, line, segment=None):
         for tid, last in list(self.updated.items()):
             if now - last > 1.5:
                 self.updated.pop(tid)
@@ -108,14 +108,26 @@ class Passage:
             hits = old[1]+1 if old and old[0] == owner else 1
             self.bindings[tid] = (owner, hits, now, score)
         counts = Counter(self.bindings[t][0] for t in bodies if t in self.bindings)
+        seg = None
+        if segment is not None and len(segment) == 4:
+            x1, y1, x2, y2 = (v / 100 for v in segment)
+            dx, dy = x2 - x1, y2 - y1
+            length = (dx * dx + dy * dy) ** 0.5
+            if length > 1e-6:
+                seg = (x1, y1, dx, dy, length)
         result = []
         for tid, (l, t, r, b) in bodies.items():
             binding = self.bindings.get(tid)
             owner = score = None
             if binding and binding[1] >= 2 and counts[binding[0]] == 1:
                 owner, _, _, score = binding
-            pos = (l+r)/(2*width) if direction in ('left','right') else b/height
-            distance = (pos-line/100) * (-1 if direction in ('left','up') else 1)
+            if seg is not None:
+                px, py = (l + r) / (2 * width), b / height
+                x1, y1, dx, dy, length = seg
+                distance = ((py - y1) * dx - (px - x1) * dy) / length
+            else:
+                pos = (l+r)/(2*width) if direction in ('left','right') else b/height
+                distance = (pos-line/100) * (-1 if direction in ('left','up') else 1)
             kind = self.gate.update(tid, distance, now)
             result.append((tid, owner, score, kind))
         return result

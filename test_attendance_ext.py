@@ -6,6 +6,7 @@ from unittest.mock import patch
 import attendance
 import candidates
 import keychain
+from tracking import Passage
 
 
 class ExtendedAttendanceTest(unittest.TestCase):
@@ -139,3 +140,27 @@ class ExtendedAttendanceTest(unittest.TestCase):
             with patch('keychain.subprocess.run', return_value=FakeRes(0)):
                 self.assertTrue(keychain.save('rtsp://192.168.1.10/test'))
                 self.assertTrue(keychain.clear())
+
+    def test_rotated_diagonal_door_line_crossing(self):
+        # Diagonal line from (30%, 60%) to (70%, 80%); inward normal points bottom-left
+        seg = [30, 60, 70, 80]
+        passage = Passage()
+        events = []
+        # Walk from top-right (outside) to bottom-left (inside)
+        points = [(600, 400), (580, 450), (450, 780), (420, 840)]
+        for i, (cx, bottom) in enumerate(points):
+            bodies = {1: (cx - 40, bottom - 180, cx + 40, bottom)}
+            res = passage.step(bodies, {1: ('甲', 0.85)}, set(), i * 0.2, 1000, 1000, 'down', 55, seg)
+            if res[0][3]:
+                events.append(res[0][3])
+        self.assertEqual(events, ['in'])
+        # Flip endpoints -> same walk should register 'out'
+        flipped = [70, 80, 30, 60]
+        passage2 = Passage()
+        events2 = []
+        for i, (cx, bottom) in enumerate(points):
+            bodies = {1: (cx - 40, bottom - 180, cx + 40, bottom)}
+            res = passage2.step(bodies, {1: ('甲', 0.85)}, set(), i * 0.2, 1000, 1000, 'down', 55, flipped)
+            if res[0][3]:
+                events2.append(res[0][3])
+        self.assertEqual(events2, ['out'])

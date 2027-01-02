@@ -1,6 +1,7 @@
 import os
 import atexit
 import hashlib
+import json
 import decoding
 import keychain
 os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = 'rtsp_transport;tcp'
@@ -47,9 +48,14 @@ gallery_day = today()
 with db:
     reid.prune(db,gallery_day)
 state = dict(decoder=None, camera_host=camera_host, status='待连接', live=False, active=False,
-             direction='down', line=55, threshold=0.52, seen=[], reid='未启动',
+             direction='down', line=55, line_points=None, threshold=0.52, seen=[], reid='未启动',
              saved_camera=False, last_backup=None)
 state.update(dict(db.execute('SELECT key,value FROM preferences')))
+if isinstance(state.get('line_points'), str):
+    try:
+        state['line_points'] = json.loads(state['line_points'])
+    except ValueError:
+        state['line_points'] = None
 passage = Passage()
 seen_today = set()
 auto_sampled_today = set()
@@ -420,12 +426,25 @@ def manual_backup():
 
 @app.post('/settings')
 def settings():
-    p = request.json
-    if p['direction'] not in ('down','up','left','right') or not 10<=p['line']<=90 or not .35<=p['threshold']<=.85:
+    p = request.json or {}
+    direction = p.get('direction', state['direction'])
+    line_pos = p.get('line', state['line'])
+    threshold = p.get('threshold', state['threshold'])
+    if direction not in ('down','up','left','right') or not 10<=line_pos<=90 or not .35<=threshold<=.85:
         abort(400)
+    pts = p.get('line_points')
+    if pts is not None:
+        if (not isinstance(pts, list) or len(pts) != 4
+                or not all(isinstance(v, (int, float)) and 0 <= v <= 100 for v in pts)
+                or ((pts[2]-pts[0])**2 + (pts[3]-pts[1])**2) ** 0.5 < 10):
+            return '门线端点无效（两点距离需至少 10%）', 400
+        pts = [round(float(v), 1) for v in pts]
     with writer, lock, db:
-        changes = {key:p[key] for key in ('direction','line','threshold')}
-        db.executemany('INSERT OR REPLACE INTO preferences VALUES(?,?)',changes.items())
+        changes = {'direction': direction, 'line': line_pos, 'threshold': threshold}
+        db.executemany('INSERT OR REPLACE INTO preferences VALUES(?,?)', changes.items())
+        if pts is not None:
+            db.execute('INSERT OR REPLACE INTO preferences VALUES(?,?)', ('line_points', json.dumps(pts)))
+            changes['line_points'] = pts
         state.update(changes)
         passage.reset()
     return '已应用'
@@ -551,7 +570,7 @@ def analyse(frame, faces, bodies, now, stamp, gallery):
             blocked.add(tid)
         else:
             observations[tid] = labels[index]
-    tracked = passage.step(bodies,observations,blocked,now,w,h,state['direction'],state['line'])
+    tracked = passage.step(bodies,observations,blocked,now,w,h,state['direction'],state['line'],state.get('line_points'))
     prepared = None
     if gallery.encoder is not None:
         try:
