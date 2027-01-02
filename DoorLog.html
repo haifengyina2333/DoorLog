@@ -78,6 +78,13 @@ label.check input{width:16px;height:16px;padding:0;accent-color:var(--blue)}
 .days{display:flex;gap:6px;flex-wrap:wrap}
 .days label{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:5px 8px;border:1px solid #dce4ef;border-radius:8px;cursor:pointer}
 .days input{width:14px;height:14px;padding:0;accent-color:var(--blue)}
+.timeline{position:relative;padding-left:22px;display:grid;gap:18px}
+.timeline:before{content:'';position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:#dce6f7;border-radius:2px}
+.tl-item{position:relative;display:grid;gap:6px}
+.tl-item:before{content:'';position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px var(--soft)}
+.tl-item ul{margin:0;padding-left:18px;display:grid;gap:4px;color:#334563;font-size:13px}
+.verbtn{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--soft);color:var(--blue);border:0;font-weight:600;margin-left:2px}
+.verbtn:hover{background:#dce8ff}
 dialog{padding:24px;width:min(480px,94%);border:0;border-radius:20px;color:inherit;box-shadow:0 28px 90px #12203e38;max-height:88dvh;overflow:auto}
 dialog::backdrop{background:#10244855;backdrop-filter:blur(4px)}
 #toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);padding:12px 19px;background:#152845;color:white;border-radius:12px;z-index:5;max-width:90%}
@@ -91,7 +98,7 @@ dialog::backdrop{background:#10244855;backdrop-filter:blur(4px)}
 </head>
 <body>
 <header><div class="wrap bar">
-<div class="logo"><span class="mark" aria-hidden="true" id="brand"></span>DoorLog</div>
+<div class="logo"><span class="mark" aria-hidden="true" id="brand"></span>DoorLog<button type="button" class="verbtn" data-do="changelog" title="查看版本更新说明与时间线">v2.2</button></div>
 <nav id="nav" aria-label="主导航"></nav>
 <div class="row push"><button id="connection" class="plain smallbtn"></button><button class="plain" id="settings" aria-label="偏好设置"></button></div>
 </div></header>
@@ -567,10 +574,36 @@ function scheduleModal(existing=null){
      is_default:Boolean(data.get('is_default'))
    }),'保存班次')
 }
+const changelogData=[
+ {ver:'v2.2',date:'2027-01-03',title:'自由旋转门线与考勤边界完善',items:[
+   '门线升级为可拖拽双端点（A / B）自由旋转线段，高对比双层描边 + 进门侧荧光带 + 方向箭头',
+   '改为有限门宽判定，自动过滤走廊延长线误触发',
+   '历史日期漏拍下班自动标为「缺下班卡」，不再虚算工时至 23:59',
+   '新增全局节假日 / 调休上班日配置，一次设置全员生效',
+   '新增人脸样本内存缓存，追踪期间零 SQLite 扫描开销'
+ ]},
+ {ver:'v2.1',date:'2027-01-02',title:'自定义多班次、月度汇总与自动化',items:[
+   '新增自定义多班次规则（按人分配、午休自动扣除、弹性班）',
+   '新增月度考勤汇总页面与一键导出月报 CSV',
+   '支持手动补卡、单条打卡改删、请假 / 外勤 / 出差 / 调休标记',
+   '每人支持最多 5 张人脸样本（手动补传 + 日常高置信自动静默补样）',
+   '待处理新增「一键采纳高置信候选」、macOS 钥匙串自动重连、每日 SQLite 自动热备与清空二次确认'
+ ]},
+ {ver:'v2.0',date:'2027-01-01',title:'VideoToolbox 硬解、静止待机与界面重构',items:[
+   '新增 macOS VideoToolbox 硬解（单连接 Y4M + I420，4K H.265 实测 CPU 仅 ~7.7%）与自动软解兜底',
+   '新增 MotionGate 静止待机门控与按需预览编码，读写锁与推理锁分离',
+   '修复顶层 top 命名冲突白屏，补齐 4 个 ONNX 模型 SHA256 校验与 SQLite WAL 模式'
+ ]}
+]
+function openChangelog(){
+ const html='<div class="timeline">'+changelogData.map(v=>'<section class="tl-item"><div class="row spread"><h3>'+esc(v.title)+'</h3><span class="badge cool">'+esc(v.ver)+' · '+esc(v.date)+'</span></div><ul>'+v.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul></section>').join('')+'</div>'
+ modal('更新说明与时间线',html)
+}
 function settings(){
  modal('偏好设置',
    '<label class="field">默认长离提醒（分钟）<input name="minutes" type="number" value="'+minutes+'" min="1" max="1440" required></label><small>未设置班次时生效；各班次可单独设定长离阈值。</small>'+
    (!demo?'<div class="row spread"><small>每日自动备份：'+esc(state.last_backup||'尚未生成')+'</small>'+button('立即备份','backupNow','smallbtn')+'</div>':'')+
+   button('查看更新说明与时间线（v2.2）','changelog')+
    button(demo?'退出演示，返回本机':'体验模拟数据','switch')+
    button('清空考勤记录','clear','danger'),
    data=>{
@@ -685,6 +718,7 @@ async function act(value){
    renderTable()
  }
  if(action==='today'){day=today();follow=true;rows=[];lastData='';render();await refresh()}
+ if(action==='changelog'){openChangelog();return}
  if(action==='export')exportDay()
  if(action==='exportMonth')exportMonth()
  if(action==='detail'&&rows[id])details(rows[id])
